@@ -33,7 +33,28 @@ dotnet new dotnet-clean -n Acme.Ads
 
 The first command is needed once. To update, run `dotnet new uninstall dotnet-clean` before installing the new file, because .NET keeps both versions.
 
-## Install the skills
+## Bring the skills to an existing project
+
+In the folder of the project, run:
+
+```bash
+pnpm dlx github:Luis2186/scaffolds skills dotnet-vsa
+```
+
+It copies what a new project of that template gets for the AI, and nothing else:
+
+- the skills, in `.claude/skills/`;
+- the guides: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `docs/conventions.md`.
+
+Commit them, so that the whole team has them. To update them, run it again.
+
+- **It replaces** those files and the skills of the template. Skills with other names stay as they are.
+- **It needs Git**, and it does nothing if one of those files has changes that are not committed. Review the update with `git diff`, and undo what you do not want.
+- **The guides use the name of the project**, which it takes from the only `.sln` or `.slnx` file of the folder. If there is none, or there are several, add `--name Acme.Ads`.
+
+It needs the .NET SDK, because it prepares the files from the template.
+
+## Install your personal skills
 
 On Windows, use Git Bash:
 

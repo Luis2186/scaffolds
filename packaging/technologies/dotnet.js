@@ -1,11 +1,21 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { remove, UserError } from '../shared.js';
 
 export const label = '.NET';
 export const exampleName = 'Acme.Ads';
+
+// What the skills command copies from a new project: the guides that the AI reads, and the skills.
+export const guides = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'docs/conventions.md'];
+export const skillsFolder = '.claude/skills';
+
+// The name that the guides use, from the only solution file of the folder.
+export function findName(folder) {
+  const solutions = readdirSync(folder).filter((file) => /\.slnx?$/.test(file));
+  return solutions.length === 1 ? solutions[0].replace(/\.slnx?$/, '') : undefined;
+}
 
 export function checkName(name) {
   if (!/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/.test(name)) {
@@ -21,19 +31,19 @@ export function checkTools() {
   }
 }
 
-export function create({ template, name, sample, folder }) {
+export function create({ template, name, sample, folder, output = name }) {
   // A temporary home for the template engine, so that nothing stays installed or collides with other versions.
   const hive = mkdtempSync(join(tmpdir(), 'scaffolds-'));
   try {
     const steps = [
       ['new', 'install', folder, '--debug:custom-hive', hive],
-      ['new', template, '-n', name, '-o', name, ...(sample ? ['--sample'] : []), '--debug:custom-hive', hive],
+      ['new', template, '-n', name, '-o', output, ...(sample ? ['--sample'] : []), '--debug:custom-hive', hive],
     ];
     for (const step of steps) {
       const { status, signal, error, stdout, stderr } = dotnet(step);
       if (status !== 0) {
         const reason = error?.message ?? (signal ? `Stopped by ${signal}` : `${stdout}${stderr}`.trim());
-        throw new UserError(`The project was not created. This failed: dotnet ${step.join(' ')}\n${reason}`);
+        throw new UserError(`This failed: dotnet ${step.join(' ')}\n${reason}`);
       }
     }
   } finally {

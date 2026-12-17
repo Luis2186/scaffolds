@@ -59,7 +59,40 @@ refuses() {
   local message="$1" output
   shift
   if output="$("$@" 2>&1)"; then echo "It should have failed: $*"; return 1; fi
-  grep -qF "$message" <<<"$output" || { echo "Unexpected error: $output"; return 1; }
+  grep -qF -- "$message" <<<"$output" || { echo "Unexpected error: $output"; return 1; }
+}
+
+# The skills command must bring the guides and skills of a new project to an existing one, named after
+# its solution, keep the skills of the team, and refuse to overwrite changes that are not committed.
+check_skills() {
+  local package="$1" expected="$work/expected/Skills.App"
+  scaffolds() { npx --yes --package "$package" scaffolds "$@"; }
+  dotnet new dotnet-vsa -n Skills.App -o "$expected" --debug:custom-hive "$hive" >/dev/null || return 1
+  mkdir skills-project && cd skills-project || return 1
+  refuses "uses Git" scaffolds skills dotnet-vsa || return 1
+  git init -q && git config core.autocrlf false && touch Skills.App.slnx && mkdir -p .claude/skills/team-skill docs || return 1
+  echo "Ours" >.claude/skills/team-skill/SKILL.md
+  echo "Old" >AGENTS.md
+  mkdir .claude/skills/vsa-cqrs && echo "Old" >.claude/skills/vsa-cqrs/removed.md
+  git add -A && git -c user.name=t -c user.email=t@t commit -qm start || return 1
+  scaffolds skills dotnet-vsa || return 1
+  for path in AGENTS.md CLAUDE.md GEMINI.md docs/conventions.md; do
+    cmp "$expected/$path" "$path" || return 1
+  done
+  for skill in "$expected"/.claude/skills/*/; do
+    diff -r "$skill" ".claude/skills/$(basename "$skill")" || return 1
+  done
+  [ "$(cat .claude/skills/team-skill/SKILL.md)" = Ours ] || { echo "A skill of the team changed"; return 1; }
+  git add -A && git -c user.name=t -c user.email=t@t commit -qm skills || return 1
+  echo "Mine" >>AGENTS.md
+  refuses "not committed" scaffolds skills dotnet-vsa || return 1
+  grep -q Mine AGENTS.md || { echo "Uncommitted changes were lost"; return 1; }
+  git checkout -q AGENTS.md && rm Skills.App.slnx
+  refuses "--name" scaffolds skills dotnet-vsa || return 1
+  scaffolds skills dotnet-vsa --name Skills.App || return 1
+  refuses "is only for" scaffolds dotnet-vsa Other.App --name X || return 1
+  refuses "for example" scaffolds skills || return 1
+  cd ..
 }
 
 # The one-command way must create the same project. npm packs it because it drops more files than pnpm.
@@ -86,6 +119,7 @@ check_command() {
     diff -r "$work/expected/$name" "$name" || return 1
   done
   [ -z "$(find . -name scaffold.json)" ] || { echo "scaffold.json is in a project"; return 1; }
+  check_skills "$package" || return 1
   # A second run must refuse and leave the project as it was.
   refuses "The folder 'App.clean' already exists" npx --yes --package "$package" scaffolds dotnet-clean App.clean || return 1
   diff -r "$work/expected/App.clean" App.clean || return 1
