@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Creates one installable package per template, and one file with the skills. The release uploads them.
+# Creates one installable package per .NET template, and one file with the skills. The release uploads them.
 # The file names have no version, so that the install commands never change.
 # Usage: scripts/pack-templates.sh <output folder> [version, default 0.0.0]
 set -euo pipefail
@@ -14,7 +14,7 @@ trap 'rm -rf "$work"' EXIT
 # Windows programs need a drive path.
 native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
 
-for config in templates/*/.template.config/template.json; do
+for config in templates/dotnet/*/.template.config/template.json; do
   folder="$(basename "$(dirname "$(dirname "$config")")")"
   name="$(sed -n 's/.*"shortName": "\(.*\)".*/\1/p' "$config")"
   dotnet pack packaging/Template.csproj --nologo -v quiet -o "$(native "$work/packages")" \

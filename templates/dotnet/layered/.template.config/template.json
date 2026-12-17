@@ -6,10 +6,10 @@
     "API",
     "Architecture"
   ],
-  "identity": "Scaffolds.scaffold-layered",
+  "identity": "Scaffolds.dotnet-layered",
   "name": "Layered API (.NET 10)",
   "description": "Classic three layers: Api, Business, Data. For simple data-driven systems.",
-  "shortName": "scaffold-layered",
+  "shortName": "dotnet-layered",
   "sourceName": "App.Template",
   "preferNameDirectory": true,
   "tags": {
@@ -21,6 +21,11 @@
       "source": "./",
       "target": "./",
       "modifiers": [
+        {
+          "exclude": [
+            "scaffold.json"
+          ]
+        },
         {
           "condition": "(!sample)",
           "exclude": [

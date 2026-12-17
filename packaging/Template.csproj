@@ -1,4 +1,4 @@
-<!-- Packs one template. Use scripts/pack-templates.sh, which sets TemplateFolder and PackageId. -->
+<!-- Packs one .NET template. Use scripts/pack-templates.sh, which sets TemplateFolder and PackageId. -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
@@ -15,10 +15,10 @@
     <NoWarn>$(NoWarn);NU5128;NU5119</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The same layout as templates/, because template.json reads ../_shared. -->
-    <Content Include="../templates/$(TemplateFolder)/**" Exclude="../templates/**/bin/**;../templates/**/obj/**"
+    <!-- The same layout as templates/dotnet/, because template.json reads ../_shared. -->
+    <Content Include="../templates/dotnet/$(TemplateFolder)/**" Exclude="../templates/dotnet/**/bin/**;../templates/dotnet/**/obj/**"
              PackagePath="content/$(TemplateFolder)/" />
-    <Content Include="../templates/_shared/**" Exclude="../templates/**/bin/**;../templates/**/obj/**"
+    <Content Include="../templates/dotnet/_shared/**" Exclude="../templates/dotnet/**/bin/**;../templates/dotnet/**/obj/**"
              PackagePath="content/_shared/" />
   </ItemGroup>
 </Project>

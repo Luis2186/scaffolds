@@ -11,7 +11,7 @@ command -v cygpath >/dev/null && work="$(cygpath -m "$work")"
 hive="$work/hive"
 trap 'rm -rf "$work"' EXIT
 
-[ $# -gt 0 ] || set -- layered clean vertical-slice modular
+[ $# -gt 0 ] || set -- layered clean vsa modular
 # Test the packages, because they are what people install.
 bash scripts/pack-templates.sh "$work/packages" >"$work/pack.log" 2>&1 || { cat "$work/pack.log"; exit 1; }
 for package in "$work"/packages/*.nupkg; do
@@ -25,7 +25,7 @@ check() {
   local template="$1" variant="$2" name="Acme.Ads" out="$work/$1-$2" short leftovers
   local options=()
   [ "$variant" = sample ] && options=(--sample)
-  short="$(sed -n 's/.*"shortName": "\(.*\)".*/\1/p' "templates/$template/.template.config/template.json")"
+  short="$(sed -n 's/.*"shortName": "\(.*\)".*/\1/p' "templates/dotnet/$template/.template.config/template.json")"
   dotnet new "$short" -n "$name" -o "$out" "${options[@]}" --debug:custom-hive "$hive" >/dev/null || return 1
 
   leftovers="$(grep -rnE 'App\.Template|app_template|(Results|Http|Orders)Namespace|#if|#endif' "$out" --exclude-dir=.claude)"
@@ -69,17 +69,24 @@ check_command() {
   mkdir "$work/command" "$work/expected" && npm pack --silent --pack-destination "$work/command" >/dev/null || return 1
   package="$(echo "$work"/command/scaffolds-*.tgz)"
   cd "$work/command" || return 1
-  for options in "layered Layered.App" "clean Clean.App" "modular Modular.App" "vsa Vsa.App --sample"; do
+  for options in "dotnet-layered Layered.App" "dotnet-clean Clean.App" "dotnet-modular Modular.App" "dotnet-vsa Vsa.App --sample"; do
     set -- $options
     npx --yes --package "$package" scaffolds "$@" || return 1
-    dotnet new "scaffold-$1" -n "$2" -o "$work/expected/$2" ${3:-} --debug:custom-hive "$hive" >/dev/null || return 1
+    dotnet new "$1" -n "$2" -o "$work/expected/$2" ${3:-} --debug:custom-hive "$hive" >/dev/null || return 1
     diff -r "$work/expected/$2" "$2" || return 1
   done
+  # Every template must be in the list, without the file that describes it in the project.
+  for options in "$root"/templates/*/*/scaffold.json; do
+    options="$(dirname "$options")"
+    npx --yes --package "$package" scaffolds list |
+      grep -qE "^  $(basename "$(dirname "$options")")-$(basename "$options") +[A-Z]" || { echo "Not listed: $options"; return 1; }
+  done
+  [ -z "$(find . -name scaffold.json)" ] || { echo "scaffold.json is in a project"; return 1; }
   # A second run must refuse and leave the project as it was.
-  refuses "The folder 'Clean.App' already exists" npx --yes --package "$package" scaffolds clean Clean.App || return 1
+  refuses "The folder 'Clean.App' already exists" npx --yes --package "$package" scaffolds dotnet-clean Clean.App || return 1
   diff -r "$work/expected/Clean.App" Clean.App || return 1
   # When .NET fails halfway, nothing must be left.
-  refuses "disk full" node --import "$failure" "$root/packaging/create.js" clean Half.App || return 1
+  refuses "disk full" node --import "$failure" "$root/packaging/create.js" dotnet-clean Half.App || return 1
   [ ! -e Half.App ]
 }
 if (check_command) >"$work/command.log" 2>&1; then

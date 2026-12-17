@@ -6,10 +6,10 @@
     "API",
     "Architecture"
   ],
-  "identity": "Scaffolds.scaffold-modular",
+  "identity": "Scaffolds.dotnet-modular",
   "name": "Modular Monolith API (.NET 10)",
   "description": "One deployment, isolated modules with their own schema, events through an outbox. For several business areas.",
-  "shortName": "scaffold-modular",
+  "shortName": "dotnet-modular",
   "sourceName": "App.Template",
   "preferNameDirectory": true,
   "tags": {
@@ -21,6 +21,11 @@
       "source": "./",
       "target": "./",
       "modifiers": [
+        {
+          "exclude": [
+            "scaffold.json"
+          ]
+        },
         {
           "condition": "(!sample)",
           "exclude": [
