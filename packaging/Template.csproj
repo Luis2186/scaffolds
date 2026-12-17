@@ -4,6 +4,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <PackageType>Template</PackageType>
     <Authors>scaffolds</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>Project template for .NET 10</Description>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeContentInPack>true</IncludeContentInPack>
