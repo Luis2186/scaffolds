@@ -64,13 +64,16 @@ refuses() {
 
 # The one-command way must create the same project. npm packs it because it drops more files than pnpm.
 check_command() {
-  local package failure folder template name sample root="$PWD"
+  local package failure extra folder template name sample root="$PWD"
   failure="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$root/scripts/fail-halfway.mjs")"
   mkdir "$work/command" "$work/expected" && npm pack --silent --pack-destination "$work/command" >/dev/null || return 1
   package="$(echo "$work"/command/scaffolds-*.tgz)"
   cd "$work/command" || return 1
   npx --yes --package "$package" scaffolds list >list.txt || return 1
-  # Every folder with a scaffold.json must be listed and must create the same project as its package.
+  for extra in --sample other; do
+    refuses "without anything else" node "$root/packaging/create.js" list "$extra" || return 1
+  done
+  # Every .NET folder with a scaffold.json must be listed and must create the same project as its package.
   for folder in "$root"/templates/dotnet/*/scaffold.json; do
     folder="$(basename "$(dirname "$folder")")"
     template="dotnet-$folder"
@@ -78,8 +81,8 @@ check_command() {
     sample=()
     [ "$folder" != vsa ] || sample=(--sample) # one of them is enough to check the option
     grep -qE "^  $template +[A-Z]" list.txt || { echo "Not listed: $template"; return 1; }
-    npx --yes --package "$package" scaffolds "$template" "$name" "${sample[@]}" || return 1
-    dotnet new "$template" -n "$name" -o "$work/expected/$name" "${sample[@]}" --debug:custom-hive "$hive" >/dev/null || return 1
+    npx --yes --package "$package" scaffolds "$template" "$name" ${sample[@]+"${sample[@]}"} || return 1
+    dotnet new "$template" -n "$name" -o "$work/expected/$name" ${sample[@]+"${sample[@]}"} --debug:custom-hive "$hive" >/dev/null || return 1
     diff -r "$work/expected/$name" "$name" || return 1
   done
   [ -z "$(find . -name scaffold.json)" ] || { echo "scaffold.json is in a project"; return 1; }
