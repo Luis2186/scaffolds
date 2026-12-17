@@ -11,7 +11,7 @@ command -v cygpath >/dev/null && work="$(cygpath -m "$work")"
 hive="$work/hive"
 trap 'rm -rf "$work"' EXIT
 
-[ $# -gt 0 ] || set -- layered clean vertical-slice modular
+[ $# -gt 0 ] || set -- layered clean vsa modular
 # Test the packages, because they are what people install.
 bash scripts/pack-templates.sh "$work/packages" >"$work/pack.log" 2>&1 || { cat "$work/pack.log"; exit 1; }
 for package in "$work"/packages/*.nupkg; do
@@ -25,7 +25,7 @@ check() {
   local template="$1" variant="$2" name="Acme.Ads" out="$work/$1-$2" short leftovers
   local options=()
   [ "$variant" = sample ] && options=(--sample)
-  short="$(sed -n 's/.*"shortName": "\(.*\)".*/\1/p' "templates/$template/.template.config/template.json")"
+  short="$(sed -n 's/.*"shortName": "\(.*\)".*/\1/p' "templates/dotnet/$template/.template.config/template.json")"
   dotnet new "$short" -n "$name" -o "$out" "${options[@]}" --debug:custom-hive "$hive" >/dev/null || return 1
 
   leftovers="$(grep -rnE 'App\.Template|app_template|(Results|Http|Orders)Namespace|#if|#endif' "$out" --exclude-dir=.claude)"
@@ -64,23 +64,34 @@ refuses() {
 
 # The one-command way must create the same project. npm packs it because it drops more files than pnpm.
 check_command() {
-  local package options failure root="$PWD"
+  local package failure extra folder template name sample root="$PWD"
   failure="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$root/scripts/fail-halfway.mjs")"
   mkdir "$work/command" "$work/expected" && npm pack --silent --pack-destination "$work/command" >/dev/null || return 1
   package="$(echo "$work"/command/scaffolds-*.tgz)"
   cd "$work/command" || return 1
-  for options in "layered Layered.App" "clean Clean.App" "modular Modular.App" "vsa Vsa.App --sample"; do
-    set -- $options
-    npx --yes --package "$package" scaffolds "$@" || return 1
-    dotnet new "scaffold-$1" -n "$2" -o "$work/expected/$2" ${3:-} --debug:custom-hive "$hive" >/dev/null || return 1
-    diff -r "$work/expected/$2" "$2" || return 1
+  npx --yes --package "$package" scaffolds list >list.txt || return 1
+  for extra in --sample other; do
+    refuses "without anything else" node "$root/packaging/create.js" list "$extra" || return 1
   done
+  # Every .NET folder with a scaffold.json must be listed and must create the same project as its package.
+  for folder in "$root"/templates/dotnet/*/scaffold.json; do
+    folder="$(basename "$(dirname "$folder")")"
+    template="dotnet-$folder"
+    name="App.$folder"
+    sample=()
+    [ "$folder" != vsa ] || sample=(--sample) # one of them is enough to check the option
+    grep -qE "^  $template +[A-Z]" list.txt || { echo "Not listed: $template"; return 1; }
+    npx --yes --package "$package" scaffolds "$template" "$name" ${sample[@]+"${sample[@]}"} || return 1
+    dotnet new "$template" -n "$name" -o "$work/expected/$name" ${sample[@]+"${sample[@]}"} --debug:custom-hive "$hive" >/dev/null || return 1
+    diff -r "$work/expected/$name" "$name" || return 1
+  done
+  [ -z "$(find . -name scaffold.json)" ] || { echo "scaffold.json is in a project"; return 1; }
   # A second run must refuse and leave the project as it was.
-  refuses "The folder 'Clean.App' already exists" npx --yes --package "$package" scaffolds clean Clean.App || return 1
-  diff -r "$work/expected/Clean.App" Clean.App || return 1
+  refuses "The folder 'App.clean' already exists" npx --yes --package "$package" scaffolds dotnet-clean App.clean || return 1
+  diff -r "$work/expected/App.clean" App.clean || return 1
   # When .NET fails halfway, nothing must be left.
-  refuses "disk full" node --import "$failure" "$root/packaging/create.js" clean Half.App || return 1
-  [ ! -e Half.App ]
+  refuses "disk full" node --import "$failure" "$root/packaging/create.js" dotnet-clean App.half || return 1
+  [ ! -e App.half ]
 }
 if (check_command) >"$work/command.log" 2>&1; then
   echo "PASS one command"

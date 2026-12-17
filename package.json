@@ -3,13 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "Creates a .NET project from one of the templates of this repository",
+  "description": "Creates a project from one of the templates of this repository",
   "type": "module",
   "bin": {
     "scaffolds": "packaging/create.js"
   },
   "files": [
-    "packaging/create.js",
+    "packaging/**/*.js",
     "templates"
   ],
   "engines": {

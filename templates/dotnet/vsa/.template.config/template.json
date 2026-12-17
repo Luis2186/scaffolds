@@ -6,10 +6,10 @@
     "API",
     "Architecture"
   ],
-  "identity": "Scaffolds.scaffold-clean",
-  "name": "Clean Architecture API (.NET 10)",
-  "description": "Domain at the center, explicit use cases, infrastructure outside. For complex business rules.",
-  "shortName": "scaffold-clean",
+  "identity": "Scaffolds.dotnet-vsa",
+  "name": "Vertical Slice API (.NET 10)",
+  "description": "One project, one folder per feature. For many features that change often.",
+  "shortName": "dotnet-vsa",
   "sourceName": "App.Template",
   "preferNameDirectory": true,
   "tags": {
@@ -22,15 +22,17 @@
       "target": "./",
       "modifiers": [
         {
+          "exclude": [
+            "scaffold.json"
+          ]
+        },
+        {
           "condition": "(!sample)",
           "exclude": [
-            "src/App.Template.Api/Endpoints/Orders/**",
-            "src/App.Template.Application/Orders/**",
-            "src/App.Template.Domain/Orders/**",
-            "src/App.Template.Infrastructure/Persistence/OrderConfiguration.cs",
-            "src/App.Template.Infrastructure/Persistence/OrderRepository.cs",
-            "src/App.Template.Infrastructure/Persistence/Migrations/**",
-            "tests/App.Template.UnitTests/CancelOrderHandlerTests.cs"
+            "src/App.Template.Api/Features/Orders/**",
+            "src/App.Template.Api/Domain/Orders/**",
+            "src/App.Template.Api/Persistence/OrderConfiguration.cs",
+            "src/App.Template.Api/Persistence/Migrations/**"
           ]
         },
         {
@@ -48,7 +50,7 @@
     },
     {
       "source": "../_shared/results/",
-      "target": "./src/App.Template.Domain/Results/"
+      "target": "./src/App.Template.Api/Results/"
     },
     {
       "source": "../_shared/http/",
@@ -90,6 +92,13 @@
       ]
     },
     {
+      "source": "../_shared/skills/slices/",
+      "target": "./.claude/skills/",
+      "copyOnly": [
+        "**/*"
+      ]
+    },
+    {
       "source": "../_shared/unit-tests/",
       "target": "./tests/App.Template.UnitTests/"
     }
@@ -114,7 +123,7 @@
           },
           {
             "type": "const",
-            "value": ".Domain.Results"
+            "value": ".Api.Results"
           }
         ]
       }
@@ -148,7 +157,7 @@
           },
           {
             "type": "const",
-            "value": ".Domain.Orders"
+            "value": ".Api.Domain.Orders"
           }
         ]
       }
