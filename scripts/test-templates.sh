@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Generates a clean project and a --sample project from each template, builds them, runs their tests
+# and checks their migrations. Needs Docker and Node.js.
+# Usage: scripts/test-templates.sh [template folder...]     JOBS=2 limits the parallel runs (default 4).
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+work="$(mktemp -d)"
+# Windows programs need a drive path.
+command -v cygpath >/dev/null && work="$(cygpath -m "$work")"
+hive="$work/hive"
+trap 'rm -rf "$work"' EXIT
+
+[ $# -gt 0 ] || set -- layered clean vertical-slice modular
+# Test the packages, because they are what people install.
+bash scripts/pack-templates.sh "$work/packages" >"$work/pack.log" 2>&1 || { cat "$work/pack.log"; exit 1; }
+for package in "$work"/packages/*.nupkg; do
+  dotnet new install "$package" --debug:custom-hive "$hive" >/dev/null || exit 1
+done
+(cd "$work" && tar -xzf packages/scaffold-skills.tar.gz) || exit 1
+bash "$work/scaffold-skills/scripts/install-skills.sh" "$work/skills" >/dev/null && diff -r skills "$work/skills" ||
+  { echo "FAIL the skills file does not install the skills"; exit 1; }
+
+check() {
+  local template="$1" variant="$2" name="Acme.Ads" out="$work/$1-$2" short leftovers
+  local options=()
+  [ "$variant" = sample ] && options=(--sample)
+  short="$(sed -n 's/.*"shortName": "\(.*\)".*/\1/p' "templates/$template/.template.config/template.json")"
+  dotnet new "$short" -n "$name" -o "$out" "${options[@]}" --debug:custom-hive "$hive" >/dev/null || return 1
+
+  leftovers="$(grep -rnE 'App\.Template|app_template|(Results|Http|Orders)Namespace|#if|#endif' "$out" --exclude-dir=.claude)"
+  [ -z "$leftovers" ] || { echo "LEFTOVER $leftovers"; return 1; }
+
+  if [ "$variant" = clean ]; then
+    leftovers="$(grep -rnE '\bOrder[A-Za-z.]|\borders\b|[Cc]ustomer|Notification|[Ss]hipped' "$out" --exclude-dir=.claude)"
+    [ -z "$leftovers" ] || { echo "LEFTOVER sample code in a clean project: $leftovers"; return 1; }
+  fi
+
+  [ -f "$out/.gitignore" ] || { echo "error: the project has no .gitignore"; return 1; }
+  (cd "$out" && bash scripts/run-tests.sh) || return 1
+  [ "$variant" = sample ] || return 0
+
+  # Every DbContext must have a migration for its current model.
+  (cd "$out" && dotnet tool restore) || return 1
+  local file project
+  while read -r file; do
+    project="$(dirname "$file")"
+    while ! compgen -G "$out/$project/*.csproj" >/dev/null; do
+      [ "$project" != . ] || { echo "error: no project for $file"; return 1; }
+      project="$(dirname "$project")"
+    done
+    (cd "$out" && dotnet ef migrations has-pending-model-changes --no-build \
+      --context "$(basename "$file" .cs)" --project "$project" --startup-project "src/$name.Api") || return 1
+  done < <(cd "$out" && grep -rlE 'sealed class \w+DbContext\(' src --include='*DbContext.cs')
+}
+
+# expected message, command...
+refuses() {
+  local message="$1" output
+  shift
+  if output="$("$@" 2>&1)"; then echo "It should have failed: $*"; return 1; fi
+  grep -qF "$message" <<<"$output" || { echo "Unexpected error: $output"; return 1; }
+}
+
+# The one-command way must create the same project. npm packs it because it drops more files than pnpm.
+check_command() {
+  local package options failure root="$PWD"
+  failure="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$root/scripts/fail-halfway.mjs")"
+  mkdir "$work/command" "$work/expected" && npm pack --silent --pack-destination "$work/command" >/dev/null || return 1
+  package="$(echo "$work"/command/scaffolds-*.tgz)"
+  cd "$work/command" || return 1
+  for options in "layered Layered.App" "clean Clean.App" "modular Modular.App" "vsa Vsa.App --sample"; do
+    set -- $options
+    npx --yes --package "$package" scaffolds "$@" || return 1
+    dotnet new "scaffold-$1" -n "$2" -o "$work/expected/$2" ${3:-} --debug:custom-hive "$hive" >/dev/null || return 1
+    diff -r "$work/expected/$2" "$2" || return 1
+  done
+  # A second run must refuse and leave the project as it was.
+  refuses "The folder 'Clean.App' already exists" npx --yes --package "$package" scaffolds clean Clean.App || return 1
+  diff -r "$work/expected/Clean.App" Clean.App || return 1
+  # When .NET fails halfway, nothing must be left.
+  refuses "disk full" node --import "$failure" "$root/packaging/create.js" clean Half.App || return 1
+  [ ! -e Half.App ]
+}
+if (check_command) >"$work/command.log" 2>&1; then
+  echo "PASS one command"
+else
+  echo "FAIL one command"
+  tail -20 "$work/command.log"
+  touch "$work/failed"
+fi
+
+run() {
+  local id="$1-$2"
+  if check "$1" "$2" >"$work/$id.log" 2>&1; then
+    echo "PASS $id ($(grep -oE 'Total: [0-9]+' "$work/$id.log" | awk '{ n += $2 } END { print n }') tests)"
+  else
+    echo "FAIL $id"
+    grep -E 'error|\[FAIL\]|LEFTOVER|Failed: [1-9]|hanges have' "$work/$id.log" | sort -u | head -30
+    touch "$work/failed"
+  fi
+}
+
+for template in "$@"; do
+  for variant in clean sample; do
+    while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do wait -n; done
+    run "$template" "$variant" &
+  done
+done
+wait
+[ ! -e "$work/failed" ]

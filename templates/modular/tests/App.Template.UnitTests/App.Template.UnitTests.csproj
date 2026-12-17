@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/App.Template.SharedKernel/App.Template.SharedKernel.csproj" />
+<!--#if (sample) -->
+    <ProjectReference Include="../../src/Modules/Orders/App.Template.Modules.Orders/App.Template.Modules.Orders.csproj" />
+<!--#endif -->
+  </ItemGroup>
+</Project>

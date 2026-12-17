@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/App.Template.Api/App.Template.Api.csproj" />
+    <Project Path="src/App.Template.SharedKernel/App.Template.SharedKernel.csproj" />
+<!--#if (sample) -->
+    <Project Path="src/Modules/Notifications/App.Template.Modules.Notifications/App.Template.Modules.Notifications.csproj" />
+    <Project Path="src/Modules/Orders/App.Template.Modules.Orders/App.Template.Modules.Orders.csproj" />
+    <Project Path="src/Modules/Orders/App.Template.Modules.Orders.Contracts/App.Template.Modules.Orders.Contracts.csproj" />
+<!--#endif -->
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/App.Template.ArchitectureTests/App.Template.ArchitectureTests.csproj" />
+    <Project Path="tests/App.Template.IntegrationTests/App.Template.IntegrationTests.csproj" />
+    <Project Path="tests/App.Template.UnitTests/App.Template.UnitTests.csproj" />
+  </Folder>
+</Solution>

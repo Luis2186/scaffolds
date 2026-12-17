@@ -1,0 +1,175 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Scaffolds",
+  "classifications": [
+    "Web",
+    "API",
+    "Architecture"
+  ],
+  "identity": "Scaffolds.scaffold-modular",
+  "name": "Modular Monolith API (.NET 10)",
+  "description": "One deployment, isolated modules with their own schema, events through an outbox. For several business areas.",
+  "shortName": "scaffold-modular",
+  "sourceName": "App.Template",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "sources": [
+    {
+      "source": "./",
+      "target": "./",
+      "modifiers": [
+        {
+          "condition": "(!sample)",
+          "exclude": [
+            "src/Modules/Orders/**",
+            "src/Modules/Notifications/**",
+            "tests/App.Template.UnitTests/OrderTests.cs",
+            "tests/App.Template.IntegrationTests/OutboxTests.cs"
+          ]
+        },
+        {
+          "condition": "(sample)",
+          "exclude": [
+            "**/.gitkeep"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "../_shared/root/",
+      "target": "./",
+      "rename": { "gitignore": ".gitignore" }
+    },
+    {
+      "source": "../_shared/results/",
+      "target": "./src/App.Template.SharedKernel/Results/"
+    },
+    {
+      "source": "../_shared/http/",
+      "target": "./src/App.Template.SharedKernel/Http/"
+    },
+    {
+      "source": "../_shared/hosting/",
+      "target": "./src/App.Template.Api/Hosting/"
+    },
+    {
+      "source": "../_shared/integration-tests/",
+      "target": "./tests/App.Template.IntegrationTests/",
+      "modifiers": [
+        {
+          "condition": "(!sample)",
+          "exclude": [
+            "OrdersApiTests.cs"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "../_shared/skills/core/",
+      "target": "./.claude/skills/",
+      "copyOnly": [
+        "**/*"
+      ]
+    },
+    {
+      "source": "../_shared/skills/domain/",
+      "target": "./.claude/skills/",
+      "copyOnly": [
+        "**/*"
+      ]
+    },
+    {
+      "source": "../_shared/skills/slices/",
+      "target": "./.claude/skills/",
+      "copyOnly": [
+        "**/*"
+      ]
+    },
+    {
+      "source": "../_shared/skills/modules/",
+      "target": "./.claude/skills/",
+      "copyOnly": [
+        "**/*"
+      ]
+    },
+    {
+      "source": "../_shared/unit-tests/",
+      "target": "./tests/App.Template.UnitTests/"
+    }
+  ],
+  "symbols": {
+    "sample": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "displayName": "Include sample",
+      "description": "Adds a small Orders example that shows the architecture working."
+    },
+    "resultsNamespace": {
+      "type": "generated",
+      "generator": "join",
+      "replaces": "ResultsNamespace",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "name"
+          },
+          {
+            "type": "const",
+            "value": ".SharedKernel.Results"
+          }
+        ]
+      }
+    },
+    "httpNamespace": {
+      "type": "generated",
+      "generator": "join",
+      "replaces": "HttpNamespace",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "name"
+          },
+          {
+            "type": "const",
+            "value": ".SharedKernel.Http"
+          }
+        ]
+      }
+    }
+  },
+  "SpecialCustomOperations": {
+    "**/*.slnx": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "style": "block",
+            "startToken": "<!--",
+            "endToken": "-->",
+            "if": [
+              "#if"
+            ],
+            "else": [
+              "#else"
+            ],
+            "elseif": [
+              "#elseif"
+            ],
+            "endif": [
+              "#endif"
+            ],
+            "trim": "true",
+            "wholeLine": "true",
+            "evaluator": "C++"
+          }
+        }
+      ]
+    }
+  }
+}

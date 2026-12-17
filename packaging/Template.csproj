@@ -1,0 +1,23 @@
+<!-- Packs one template. Use scripts/pack-templates.sh, which sets TemplateFolder and PackageId. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <Authors>scaffolds</Authors>
+    <Description>Project template for .NET 10</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- Keep .github, .gitignore and the other files that start with a dot. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <!-- NU5128: there is no library inside. NU5119: files that start with a dot. -->
+    <NoWarn>$(NoWarn);NU5128;NU5119</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The same layout as templates/, because template.json reads ../_shared. -->
+    <Content Include="../templates/$(TemplateFolder)/**" Exclude="../templates/**/bin/**;../templates/**/obj/**"
+             PackagePath="content/$(TemplateFolder)/" />
+    <Content Include="../templates/_shared/**" Exclude="../templates/**/bin/**;../templates/**/obj/**"
+             PackagePath="content/_shared/" />
+  </ItemGroup>
+</Project>

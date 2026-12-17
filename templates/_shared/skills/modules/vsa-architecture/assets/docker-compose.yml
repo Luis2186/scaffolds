@@ -1,0 +1,67 @@
+# Local development stack.
+# Drop at repo root as `docker-compose.yml`.
+#
+# This template ships ONE generic `db` service. Replace the image / env / ports
+# with the project's actual database. Examples below; uncomment one and adapt.
+#
+# Services kept lean. Add Redis/Seq/RabbitMQ when the project actually needs them.
+
+services:
+
+  # ----- Choose ONE of the following databases ----- #
+
+  # Oracle 21c XE (matches a typical Oracle 19c SE production target)
+  # db:
+  #   image: container-registry.oracle.com/database/express:21.3.0-xe
+  #   container_name: app-oracle
+  #   environment:
+  #     # Local-dev password ONLY. Production credentials live in a vault.
+  #     ORACLE_PWD: "DevOnlyOraclePwd_ChangeMe_42"
+  #   ports:
+  #     - "1521:1521"
+  #   volumes:
+  #     - db_data:/opt/oracle/oradata
+  #   healthcheck:
+  #     test: ["CMD", "/opt/oracle/checkDBStatus.sh"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 10
+  #     start_period: 180s
+  #   restart: unless-stopped
+
+  # PostgreSQL 16
+  # db:
+  #   image: postgres:16-alpine
+  #   container_name: app-postgres
+  #   environment:
+  #     POSTGRES_USER: "app"
+  #     POSTGRES_PASSWORD: "DevOnlyPgPwd_ChangeMe_42"
+  #     POSTGRES_DB: "app"
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - db_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U app -d app"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 10
+  #   restart: unless-stopped
+
+  # SQL Server 2022 (Developer)
+  # db:
+  #   image: mcr.microsoft.com/mssql/server:2022-latest
+  #   container_name: app-mssql
+  #   environment:
+  #     ACCEPT_EULA: "Y"
+  #     MSSQL_SA_PASSWORD: "DevOnlySqlPwd_ChangeMe_42"
+  #     MSSQL_PID: "Developer"
+  #   ports:
+  #     - "1433:1433"
+  #   volumes:
+  #     - db_data:/var/opt/mssql
+  #   restart: unless-stopped
+
+volumes:
+  db_data:
+    name: app-db-data

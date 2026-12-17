@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../App.Template.SharedKernel/App.Template.SharedKernel.csproj" />
+    <ProjectReference Include="../../Orders/App.Template.Modules.Orders.Contracts/App.Template.Modules.Orders.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="App.Template.UnitTests" />
+    <InternalsVisibleTo Include="App.Template.IntegrationTests" />
+  </ItemGroup>
+</Project>

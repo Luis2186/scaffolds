@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using ResultsNamespace;
+
+namespace HttpNamespace;
+
+/// <summary>The only place that turns an <see cref="Error"/> into an HTTP response.</summary>
+public static class ResultExtensions
+{
+    public static IResult ToHttp(this Result result, Func<IResult> onSuccess) =>
+        result.IsSuccess ? onSuccess() : result.Error.ToProblem();
+
+    public static IResult ToHttp<TValue>(this Result<TValue> result, Func<TValue, IResult> onSuccess) =>
+        result.IsSuccess ? onSuccess(result.Value) : result.Error.ToProblem();
+
+    public static ProblemHttpResult ToProblem(this Error error)
+    {
+        Dictionary<string, object?> extensions = new() { ["code"] = error.Code };
+
+        if (error is ValidationError validation)
+        {
+            extensions["errors"] = validation.Errors
+                .Select(e => new { code = e.Code, description = e.Description, property = e.PropertyName })
+                .ToArray();
+        }
+
+        return TypedResults.Problem(
+            detail: error.Description,
+            statusCode: error.Type switch
+            {
+                ErrorType.Validation => StatusCodes.Status400BadRequest,
+                ErrorType.NotFound => StatusCodes.Status404NotFound,
+                ErrorType.Conflict => StatusCodes.Status409Conflict,
+                _ => StatusCodes.Status500InternalServerError,
+            },
+            extensions: extensions);
+    }
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Scaffolds",
+  "classifications": [
+    "Web",
+    "API",
+    "Architecture"
+  ],
+  "identity": "Scaffolds.scaffold-layered",
+  "name": "Layered API (.NET 10)",
+  "description": "Classic three layers: Api, Business, Data. For simple data-driven systems.",
+  "shortName": "scaffold-layered",
+  "sourceName": "App.Template",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "sources": [
+    {
+      "source": "./",
+      "target": "./",
+      "modifiers": [
+        {
+          "condition": "(!sample)",
+          "exclude": [
+            "src/App.Template.Api/Endpoints/OrderEndpoints.cs",
+            "src/App.Template.Business/Orders/**",
+            "src/App.Template.Data/Entities/*.cs",
+            "src/App.Template.Data/Repositories/*.cs",
+            "src/App.Template.Data/Configurations/*.cs",
+            "src/App.Template.Data/Persistence/**",
+            "tests/App.Template.UnitTests/OrderServiceTests.cs"
+          ]
+        },
+        {
+          "condition": "(sample)",
+          "exclude": [
+            "**/.gitkeep"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "../_shared/root/",
+      "target": "./",
+      "rename": { "gitignore": ".gitignore" }
+    },
+    {
+      "source": "../_shared/results/",
+      "target": "./src/App.Template.Business/Results/"
+    },
+    {
+      "source": "../_shared/http/",
+      "target": "./src/App.Template.Api/Http/"
+    },
+    {
+      "source": "../_shared/hosting/",
+      "target": "./src/App.Template.Api/Hosting/"
+    },
+    {
+      "source": "../_shared/integration-tests/",
+      "target": "./tests/App.Template.IntegrationTests/",
+      "modifiers": [
+        {
+          "condition": "(!sample)",
+          "exclude": [
+            "OrdersApiTests.cs"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "../_shared/skills/core/",
+      "target": "./.claude/skills/",
+      "copyOnly": [
+        "**/*"
+      ]
+    },
+    {
+      "source": "../_shared/unit-tests/",
+      "target": "./tests/App.Template.UnitTests/"
+    }
+  ],
+  "symbols": {
+    "sample": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "displayName": "Include sample",
+      "description": "Adds a small Orders example that shows the architecture working."
+    },
+    "resultsNamespace": {
+      "type": "generated",
+      "generator": "join",
+      "replaces": "ResultsNamespace",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "name"
+          },
+          {
+            "type": "const",
+            "value": ".Business.Results"
+          }
+        ]
+      }
+    },
+    "httpNamespace": {
+      "type": "generated",
+      "generator": "join",
+      "replaces": "HttpNamespace",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "name"
+          },
+          {
+            "type": "const",
+            "value": ".Api.Http"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+name: Feature
+description: Something new, or a change to what exists
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What is needed, and for whom
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How do we know it is done
+      description: Cases that can be checked, including what must not happen.
+    validations:
+      required: true

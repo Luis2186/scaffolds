@@ -1,0 +1,64 @@
+name: Release
+
+# Keeps a release pull request up to date. Merging it creates the tag, the GitHub release and the changelog.
+# GitHub holds the checks of a pull request opened by a workflow: press "Approve workflows to run" to release.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+
+  # The release starts as a draft and becomes public when it has its files, so the latest one always works.
+  packages:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # Also finish a draft that an earlier run left without files.
+      - id: draft
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          pending='map(select(.draft and .author.login == "github-actions[bot]"))[0].tag_name // empty'
+          if [ -z "$TAG" ]; then TAG="$(gh api "repos/$GH_REPO/releases" --jq "$pending")"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.draft.outputs.tag
+        with:
+          ref: ${{ steps.draft.outputs.tag }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.draft.outputs.tag
+        with:
+          dotnet-version: 10.0.x
+      - if: steps.draft.outputs.tag
+        env:
+          TAG: ${{ steps.draft.outputs.tag }}
+        run: |
+          bash scripts/pack-templates.sh packages "${TAG#v}"
+          gh release upload "$TAG" packages/* --clobber
+          # "legacy" lets GitHub compare versions, so finishing an old draft does not make it the latest one.
+          id="$(gh release view "$TAG" --json databaseId --jq .databaseId)"
+          gh api --silent -X PATCH "repos/$GH_REPO/releases/$id" -F draft=false -f make_latest=legacy
