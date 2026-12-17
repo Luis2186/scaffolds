@@ -89,3 +89,9 @@ scripts/             Test, pack, and install or refresh skills
 - To try a change, install the folder: `dotnet new install ./templates`. .NET then reads it directly. Remove it with `dotnet new uninstall ./templates`.
 - To publish, merge the release pull request. It opens by itself after a `feat` or `fix`; press "Approve workflows to run" in it and wait for the checks. The release then gets one file per template.
 - `bash scripts/sync-skills.sh` refreshes the bundled skills from `~/.claude/skills`. Projects already created keep their copy.
+
+## License
+
+[MIT](LICENSE). Each skill states its own license in its `SKILL.md`.
+
+The projects you create are yours. You can license them as you want, and the code that comes from the templates does not need the notice of this repository.
