@@ -107,7 +107,12 @@ Create its folder in `templates/<technology>/` with a `scaffold.json`. The list 
 }
 ```
 
-A new technology also needs a file in `packaging/technologies/`, added to the list at the top of `packaging/create.js`. It says which tools it needs, which names are valid and how to create the project, so a template only asks for the tools of its own technology. `dotnet.js` is the example.
+For .NET, its `.template.config/template.json` must also:
+
+- have a `shortName` equal to the name in the list, such as `dotnet-clean`;
+- exclude `scaffold.json`, so that it does not reach the projects.
+
+`test-templates.sh` fails if one of these is missing. A new technology also needs a file in `packaging/technologies/`, added to the list at the top of `packaging/create.js`. It says which tools it needs, which names are valid and how to create the project, so a template only asks for the tools of its own technology. `dotnet.js` is the example.
 
 ## License
 

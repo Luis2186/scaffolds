@@ -111,7 +111,10 @@ async function main() {
 
   const { values, positionals } = parsed;
   if (values.help) return console.log(usage(templates));
-  if (positionals.length === 1 && positionals[0] === 'list') return console.log(list(templates));
+  if (positionals[0] === 'list') {
+    if (positionals.length > 1 || values.sample) throw new UserError("Write 'scaffolds list' without anything else.");
+    return console.log(list(templates));
+  }
   if (positionals.length > 2) throw new UserError(usage(templates));
 
   const [template, name] = await choose(positionals, templates);
