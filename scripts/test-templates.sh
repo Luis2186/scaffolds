@@ -79,7 +79,10 @@ check_shared() {
     cmp "templates/dotnet/_shared/root/$file" "templates/react/_shared/root/$file" || return 1
   done
   diff <(sed -n "$section" templates/dotnet/_shared/root/docs/conventions.md) \
-    <(sed -n "$section" templates/react/_shared/root/docs/conventions.md)
+    <(sed -n "$section" templates/react/_shared/root/docs/conventions.md) || return 1
+  # The libraries of the browser are installed once, for this version, so every React template must use it.
+  [ "$(node -p 'new Set(process.argv.slice(1).map(f => require(f).devDependencies["@playwright/test"])).size' \
+    "$repo"/templates/react/*/package.json)" = 1 ] || { echo "The React templates use different Playwright versions"; return 1; }
 }
 if check_shared >"$work/shared.log" 2>&1; then
   echo "PASS shared files"
@@ -221,6 +224,7 @@ run() {
   local id="$1-$2"
   if [ "$1" = react ]; then
     if (check_react "$2") >"$work/$id.log" 2>&1; then
+      # Vitest colors its summary even in a log, so the codes are removed before counting.
       echo "PASS $2 ($(sed 's/\x1b\[[0-9;]*m//g' "$work/$id.log" | grep -oE 'Tests +[0-9]+ passed|^ +[0-9]+ passed \(' | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n }') tests)"
     else
       echo "FAIL $2"
@@ -241,7 +245,8 @@ run() {
 # GitHub runners also need the system libraries of the browser. They are installed once, before the React
 # projects run in parallel, because two package installs at the same time fail on the lock of apt.
 if [ -n "${GITHUB_ACTIONS:-}" ] && [[ " $* " == *" react-"* ]]; then
-  playwright="$(node -p 'require("./templates/react/spa/package.json").devDependencies["@playwright/test"]')"
+  # check_shared makes sure every React template uses this same version.
+  playwright="$(node -p 'require(process.argv[1]).devDependencies["@playwright/test"]' "$repo/templates/react/spa/package.json")"
   npx --yes "playwright@$playwright" install-deps chromium >"$work/browser-deps.log" 2>&1 ||
     { echo "FAIL the libraries of the browser"; tail -20 "$work/browser-deps.log"; exit 1; }
 fi
