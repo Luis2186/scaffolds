@@ -1,0 +1,5 @@
+{
+  "order": 2,
+  "useWhen": "A public site that must load fast and appear in search results",
+  "skills": ["core", "next"]
+}

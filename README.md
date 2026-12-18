@@ -1,6 +1,6 @@
 # Scaffolds
 
-Templates for starting projects with one command. Today there are four for .NET 10, one per architecture. Each one includes the structure, tests, Docker, CI, an agent guide and the skills it needs.
+Templates for starting projects with one command: four for .NET 10, one per architecture, and two for React. Each one includes the structure, tests, Docker, CI, an agent guide and the skills it needs.
 
 ## Create a project
 
@@ -16,9 +16,9 @@ To see the templates, by technology, and when to choose each one:
 pnpm dlx github:Luis2186/scaffolds list
 ```
 
-For .NET, use a PascalCase name, with dots if you want them. Hyphens are not valid in C# namespaces.
+For .NET, use a PascalCase name, with dots if you want them. Hyphens are not valid in C# namespaces. For React, use lowercase letters, numbers and hyphens, such as `acme-ads`.
 
-You need Node.js 20 or later, and for the .NET templates, the .NET SDK 10 or later. You do not need an account.
+You need Node.js 22 or later. The .NET templates also need the .NET SDK 10 or later, and the React projects need pnpm to run. You do not need an account.
 
 You get the newest version, although pnpm reuses its copy for a day. To skip that copy, set `PNPM_CONFIG_DLX_CACHE_MAX_AGE` to `0` for the command.
 
@@ -50,9 +50,9 @@ Commit them, so that the whole team has them. To update them, run it again.
 
 - **It replaces** those files and the skills of the template. Skills with other names stay as they are.
 - **It needs Git**, and it does nothing if one of those files has changes that are not committed. Review the update with `git diff`, and undo what you do not want.
-- **The guides use the name of the project**, which it takes from the only `.sln` or `.slnx` file of the folder. If there is none, or there are several, add `--name Acme.Ads`.
+- **The guides use the name of the project**. For .NET it takes it from the only `.sln` or `.slnx` file of the folder, and for React from `package.json`. If there is none, add `--name`, for example `--name Acme.Ads`.
 
-It needs the .NET SDK, because it prepares the files from the template.
+For .NET it needs the .NET SDK, because it prepares the files from the template.
 
 ## Install your personal skills
 
@@ -85,6 +85,15 @@ If you are not sure, start with the simplest one that solves a problem you alrea
 
 Projects start clean: structure, cross-cutting pieces and tests, with no business code.
 
+## Which React template
+
+| Template | Choose it when | What it costs |
+|---|---|---|
+| `react-spa` | A panel or back office behind a login, where search engines do not matter | The first visit downloads the JavaScript before showing anything |
+| `react-next` | A public site that must load fast and appear in search results | A Node.js server, and the line between server and client code to learn |
+
+Both use React 19 with the React Compiler, TypeScript, Tailwind 4, TanStack Query, React Hook Form with Zod, Vitest, Playwright with accessibility checks, and pnpm with defenses against compromised packages. Each has a home page and a not-found page; there is no `--sample` for React.
+
 ## See an example working
 
 Add `--sample` to get the same project with a small Orders example. It is for studying, not for starting a real system.
@@ -112,8 +121,8 @@ packaging/                        The command that creates projects, and the ins
 scripts/                          Test, pack, and install or refresh skills
 ```
 
-- `bash scripts/test-templates.sh` generates, builds and tests every .NET template, clean and with the sample. It needs Docker and Node.js. Run it after any change.
-- To try a change, install the folder: `dotnet new install ./templates/dotnet`. .NET then reads it directly. Remove it with `dotnet new uninstall ./templates/dotnet`.
+- `bash scripts/test-templates.sh` generates, builds and tests every template: the .NET ones clean and with the sample, the React ones with their lint, types, unit and end-to-end tests. It needs Docker, Node.js and pnpm. Run it after any change. To test only some, name them: `bash scripts/test-templates.sh vsa react-next`.
+- To try a change to a .NET template, install the folder: `dotnet new install ./templates/dotnet`. .NET then reads it directly. Remove it with `dotnet new uninstall ./templates/dotnet`.
 - To publish, merge the release pull request. It opens by itself after a `feat` or `fix`; press "Approve workflows to run" in it and wait for the checks. The release then gets one file per .NET template.
 - `bash scripts/sync-skills.sh` refreshes the bundled skills from `~/.claude/skills`. Projects already created keep their copy.
 
@@ -127,6 +136,8 @@ Create its folder in `templates/<technology>/` with a `scaffold.json`. The list 
   "useWhen": "The business rules are complex and a mistake is expensive"
 }
 ```
+
+For React, `scaffold.json` also lists the skill groups of `templates/react/_shared/skills` that the template gets, such as `"skills": ["core", "next"]`. A project is `_shared/root`, then the template folder, then those skills. Write the project name as `app-template`: creating a project replaces it. Commit the `pnpm-lock.yaml` of the template, because its CI installs with `--frozen-lockfile`.
 
 For .NET, its `.template.config/template.json` must also:
 

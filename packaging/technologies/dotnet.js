@@ -6,6 +6,7 @@ import { remove, UserError } from '../shared.js';
 
 export const label = '.NET';
 export const exampleName = 'Acme.Ads';
+export const hasSample = true;
 
 // What the skills command copies from a new project: the guides that the AI reads, and the skills.
 export const guides = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'docs/conventions.md'];

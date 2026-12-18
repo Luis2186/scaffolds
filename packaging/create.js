@@ -10,11 +10,12 @@ import { parseArgs } from 'node:util';
 import { remove, UserError } from './shared.js';
 import { installSkills } from './skills.js';
 import * as dotnet from './technologies/dotnet.js';
+import * as react from './technologies/react.js';
 
 // The key is the folder in templates/ and the start of the template names. A technology exports:
-// label, exampleName, checkName(name), checkTools(), create({ template, name, sample, folder, output }),
+// label, exampleName, hasSample, checkName(name), checkTools(), create({ template, name, sample, folder, output }),
 // and for the skills command: guides, skillsFolder and findName(folder). See technologies/dotnet.js.
-const technologies = { dotnet };
+const technologies = { dotnet, react };
 const templatesFolder = fileURLToPath(new URL('../templates', import.meta.url));
 
 // A template is any folder with a scaffold.json: templates/dotnet/clean is dotnet-clean.
@@ -55,7 +56,7 @@ function usage(templates) {
     '',
     list(templates),
     '',
-    '--sample adds a small example, for studying.',
+    '--sample adds a small example, for studying. Only the .NET templates have one.',
     'skills installs or updates the skills and the guides of a template in the project of this folder.',
   ].join('\n');
 }
@@ -135,6 +136,9 @@ async function main() {
   if (positionals.length > 2) throw new UserError(usage(templates));
 
   const [template, name] = await choose(positionals, templates);
+  if (values.sample && !template.technology.hasSample) {
+    throw new UserError(`'${template.name}' has no example, so --sample does not apply.`);
+  }
   template.technology.checkName(name);
   if (existsSync(name)) throw new UserError(`The folder '${name}' already exists.`);
   template.technology.checkTools();
