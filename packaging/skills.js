@@ -58,14 +58,15 @@ function checkCommitted(paths) {
   const existing = paths.filter((path) => existsSync(path));
   if (existing.length === 0) return;
   // --ignored, because Git cannot restore what it ignores.
-  const { status, error, stdout } = git(['status', '--porcelain', '--ignored', '--', ...existing]);
+  const { status, error, stdout, stderr } = git(['status', '--porcelain', '--ignored', '--', ...existing]);
   if (error || status !== 0) {
-    throw new UserError(`Could not check the files with Git, so nothing was changed. ${error?.message ?? ''}`.trim());
+    const reason = (error?.message ?? stderr).trim();
+    throw new UserError(`Could not check the files with Git, so nothing was changed.\n${reason}`);
   }
   const lines = stdout.trimEnd().split('\n').filter(Boolean);
   const ignored = lines.filter((line) => line.startsWith('!!'));
   if (ignored.length > 0) {
-    throw new UserError(`Git ignores these files, so the update could not be undone. Stop ignoring them first:\n${ignored.join('\n')}`);
+    throw new UserError(`Git ignores these files, so the update could not undo their deletion. Delete them, or stop ignoring them:\n${ignored.join('\n')}`);
   }
   if (lines.length > 0) {
     throw new UserError(`These files have changes that are not committed. Commit them first:\n${lines.join('\n')}`);

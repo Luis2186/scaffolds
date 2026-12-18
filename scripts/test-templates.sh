@@ -68,21 +68,22 @@ check_skills() (
   package="$1"
   expected="$work/expected/Skills.App"
   scaffolds() { npx --yes --package "$package" scaffolds "$@"; }
-  commit() { git add -A && git -c user.name=t -c user.email=t@t commit -qm "$1"; }
+  # message, paths to commit (all by default)
+  commit() { git add -- "${@:2}" && git -c user.name=t -c user.email=t@t commit -qm "$1"; }
   dotnet new dotnet-vsa -n Skills.App -o "$expected" --debug:custom-hive "$hive" >/dev/null || exit 1
   mkdir skills-project && cd skills-project || exit 1
   refuses "uses Git" scaffolds skills dotnet-vsa || exit 1
   git init -q && git config core.autocrlf false && touch Skills.App.slnx || exit 1
-  commit start || exit 1
+  commit start . || exit 1
   # Changes in other files do not stop it, before or after the first install.
   echo "Work in progress" >Unrelated.cs
   scaffolds skills dotnet-vsa || exit 1
-  commit skills || exit 1
+  commit skills . || exit 1
   echo "More work" >>Unrelated.cs
   # It replaces its own files, removing what is gone from a skill, and keeps the skills of the team.
   mkdir .claude/skills/team-skill && echo "Ours" >.claude/skills/team-skill/SKILL.md
   echo "Old" >AGENTS.md && echo "Old" >.claude/skills/vsa-cqrs/removed.md
-  git add .claude AGENTS.md && git -c user.name=t -c user.email=t@t commit -qm old || exit 1
+  commit old .claude AGENTS.md || exit 1 # Unrelated.cs stays uncommitted
   scaffolds skills dotnet-vsa || exit 1
   for path in AGENTS.md CLAUDE.md GEMINI.md docs/conventions.md; do
     cmp "$expected/$path" "$path" || exit 1
@@ -92,7 +93,7 @@ check_skills() (
   done
   [ "$(cat .claude/skills/team-skill/SKILL.md)" = Ours ] || { echo "A skill of the team changed"; exit 1; }
   grep -q "More work" Unrelated.cs || { echo "An unrelated file changed"; exit 1; }
-  commit updated || exit 1
+  commit updated . || exit 1
   # It touches nothing that Git could not restore.
   echo "Mine" >>AGENTS.md
   refuses "not committed" scaffolds skills dotnet-vsa || exit 1
