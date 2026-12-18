@@ -42,7 +42,7 @@ export function checkTools() {}
 // templates/react/_shared/root, then the files of the template, then the skill groups that its scaffold.json names.
 export function create({ template, name, folder, output = name }) {
   const source = join(folder, template.replace(/^react-/, ''));
-  const { skills } = JSON.parse(readFileSync(join(source, 'scaffold.json'), 'utf8'));
+  const { skills = [] } = JSON.parse(readFileSync(join(source, 'scaffold.json'), 'utf8'));
 
   cpSync(join(folder, '_shared', 'root'), output, { recursive: true });
   cpSync(source, output, { recursive: true, filter: (path) => basename(path) !== 'scaffold.json' });
@@ -55,11 +55,18 @@ export function create({ template, name, folder, output = name }) {
   replacePlaceholder(output, name);
 }
 
+// Only in text: a file that is not valid UTF-8, such as an image, is left as it is.
 function replacePlaceholder(folder, name) {
+  const utf8 = new TextDecoder('utf-8', { fatal: true });
   for (const entry of readdirSync(folder, { withFileTypes: true, recursive: true })) {
     if (!entry.isFile()) continue;
     const file = join(entry.parentPath, entry.name);
-    const text = readFileSync(file, 'utf8');
+    let text;
+    try {
+      text = utf8.decode(readFileSync(file));
+    } catch {
+      continue;
+    }
     if (text.includes(placeholder)) writeFileSync(file, text.replaceAll(placeholder, name));
   }
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { site } from "../shared/lib/site";
 import { Providers } from "./providers";
-import "./globals.css";
+import "../styles.css";
 
 export const metadata: Metadata = {
   metadataBase: site.url,

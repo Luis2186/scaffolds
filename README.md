@@ -18,7 +18,7 @@ pnpm dlx github:Luis2186/scaffolds list
 
 For .NET, use a PascalCase name, with dots if you want them. Hyphens are not valid in C# namespaces. For React, use lowercase letters, numbers and hyphens, such as `acme-ads`.
 
-You need Node.js 20 or later. The .NET templates also need the .NET SDK 10 or later, and the React projects need pnpm to run. You do not need an account.
+You need Node.js 22 or later. The .NET templates also need the .NET SDK 10 or later, and the React projects need pnpm to run. You do not need an account.
 
 You get the newest version, although pnpm reuses its copy for a day. To skip that copy, set `PNPM_CONFIG_DLX_CACHE_MAX_AGE` to `0` for the command.
 

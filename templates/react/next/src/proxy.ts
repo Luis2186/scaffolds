@@ -16,7 +16,6 @@ export function contentSecurityPolicy(nonce: string, development = process.env.N
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    ...(development ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 }
 
@@ -37,7 +36,7 @@ export const config = {
   matcher: [
     // Pages only: not the API, the static files, the image optimizer or the prefetches, which need no policy.
     {
-      source: "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml).*)",
+      source: "/((?!api/|api$|_next/static|_next/image|favicon.ico$|icon.svg$|robots.txt$|sitemap.xml$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

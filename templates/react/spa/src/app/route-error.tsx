@@ -1,9 +1,12 @@
+import { useEffect } from "react";
 import { isRouteErrorResponse, Link, useRouteError } from "react-router";
 
 // Shown instead of a page that failed. The details go to the console, never to the person.
 export function RouteError() {
   const error = useRouteError();
-  console.error(error);
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
   const title = isRouteErrorResponse(error) ? `${String(error.status)} ${error.statusText}` : "Something went wrong";
 
   return (

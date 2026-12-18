@@ -8,6 +8,7 @@ src/
   features/<feature>/   One feature: its components, server functions, queries and tests
   shared/               What several features use: ui components and lib helpers (site.ts holds the name and address)
   proxy.ts              Runs before each page: sends the Content-Security-Policy with a new nonce
+  styles.css            Tailwind and the design tokens (@theme)
 e2e/                    Playwright tests, against the production build
 ```
 

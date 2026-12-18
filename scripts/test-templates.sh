@@ -74,7 +74,9 @@ check_react() {
 # Some files are the same for every technology. They are copies, because each .NET package must be complete.
 check_shared() {
   local file section='/^## Versions and GitHub/,/^## Documentation/p'
-  for file in .github/ISSUE_TEMPLATE/bug.yml .github/ISSUE_TEMPLATE/feature.yml .github/pull_request_template.md     .github/workflows/pr-title.yml .github/workflows/release.yml docs/decisions/0000-template.md     CLAUDE.md GEMINI.md .gitattributes scripts/setup-github.sh; do
+  for file in .github/ISSUE_TEMPLATE/bug.yml .github/ISSUE_TEMPLATE/feature.yml .github/pull_request_template.md \
+    .github/workflows/pr-title.yml .github/workflows/release.yml docs/decisions/0000-template.md \
+    CLAUDE.md GEMINI.md .gitattributes scripts/setup-github.sh; do
     cmp "templates/dotnet/_shared/root/$file" "templates/react/_shared/root/$file" || return 1
   done
   diff <(sed -n "$section" templates/dotnet/_shared/root/docs/conventions.md) \
@@ -149,7 +151,7 @@ check_skills() (
 check_react_skills() (
   package="$1"
   scaffolds() { npx --yes --package "$package" scaffolds "$@"; }
-  (cd "$work/expected" && node "$root/packaging/create.js" react-next acme-web >/dev/null) || exit 1
+  (cd "$work/expected" && node "$repo/packaging/create.js" react-next acme-web >/dev/null) || exit 1
   mkdir react-skills && cd react-skills || exit 1
   git init -q && echo '{ "name": "acme-web" }' >package.json || exit 1
   scaffolds skills react-next || exit 1
@@ -158,7 +160,7 @@ check_react_skills() (
   done
   diff -r "$work/expected/acme-web/.claude/skills" .claude/skills || exit 1
   [ -d .claude/skills/nextjs-16 ] || { echo "react-next has no nextjs-16 skill"; exit 1; }
-  (cd "$work/expected" && node "$root/packaging/create.js" react-spa acme-spa-skills >/dev/null) || exit 1
+  (cd "$work/expected" && node "$repo/packaging/create.js" react-spa acme-spa-skills >/dev/null) || exit 1
   [ ! -d "$work/expected/acme-spa-skills/.claude/skills/nextjs-16" ] || { echo "react-spa got a Next.js skill"; exit 1; }
 )
 
