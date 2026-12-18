@@ -11,7 +11,9 @@ import { remove, UserError } from './shared.js';
 import { installSkills } from './skills.js';
 import * as dotnet from './technologies/dotnet.js';
 
-// The key is the folder in templates/ and the start of the template names.
+// The key is the folder in templates/ and the start of the template names. A technology exports:
+// label, exampleName, checkName(name), checkTools(), create({ template, name, sample, folder, output }),
+// and for the skills command: guides, skillsFolder and findName(folder). See technologies/dotnet.js.
 const technologies = { dotnet };
 const templatesFolder = fileURLToPath(new URL('../templates', import.meta.url));
 
