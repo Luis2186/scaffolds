@@ -61,7 +61,7 @@ function checkCommitted(paths) {
   const { status, error, stdout, stderr } = git(['status', '--porcelain', '--ignored', '--', ...existing]);
   if (error || status !== 0) {
     const reason = (error?.message ?? stderr).trim();
-    throw new UserError(`Could not check the files with Git, so nothing was changed.\n${reason}`);
+    throw new UserError(['Could not check the files with Git, so nothing was changed.', reason].filter(Boolean).join('\n'));
   }
   const lines = stdout.trimEnd().split('\n').filter(Boolean);
   const ignored = lines.filter((line) => line.startsWith('!!'));

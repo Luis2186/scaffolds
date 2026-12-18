@@ -68,7 +68,7 @@ check_skills() (
   package="$1"
   expected="$work/expected/Skills.App"
   scaffolds() { npx --yes --package "$package" scaffolds "$@"; }
-  # message, paths to commit (all by default)
+  # message, then the paths to commit
   commit() { git add -- "${@:2}" && git -c user.name=t -c user.email=t@t commit -qm "$1"; }
   dotnet new dotnet-vsa -n Skills.App -o "$expected" --debug:custom-hive "$hive" >/dev/null || exit 1
   mkdir skills-project && cd skills-project || exit 1
