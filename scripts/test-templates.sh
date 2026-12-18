@@ -67,8 +67,7 @@ check_react() {
   for file in gitignore npmrc scaffold.json; do [ ! -e "$out/$file" ] || { echo "error: $file is in the project"; return 1; }; done
   cd "$out" || return 1
   pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm build || return 1
-  # GitHub runners also need the libraries of the browser.
-  pnpm exec playwright install ${GITHUB_ACTIONS:+--with-deps} chromium && CI=1 pnpm e2e
+  pnpm exec playwright install chromium && CI=1 pnpm e2e
 }
 
 # Some files are the same for every technology. They are copies, because each .NET package must be complete.
@@ -222,7 +221,7 @@ run() {
   local id="$1-$2"
   if [ "$1" = react ]; then
     if (check_react "$2") >"$work/$id.log" 2>&1; then
-      echo "PASS $2 ($(grep -oE 'Tests +[0-9]+ passed|^ +[0-9]+ passed \(' "$work/$id.log" | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n }') tests)"
+      echo "PASS $2 ($(sed 's/\x1b\[[0-9;]*m//g' "$work/$id.log" | grep -oE 'Tests +[0-9]+ passed|^ +[0-9]+ passed \(' | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n }') tests)"
     else
       echo "FAIL $2"
       grep -E 'error|Error|✘|failed|LEFTOVER' "$work/$id.log" | sort -u | head -30
@@ -238,6 +237,14 @@ run() {
     touch "$work/failed"
   fi
 }
+
+# GitHub runners also need the system libraries of the browser. They are installed once, before the React
+# projects run in parallel, because two package installs at the same time fail on the lock of apt.
+if [ -n "${GITHUB_ACTIONS:-}" ] && [[ " $* " == *" react-"* ]]; then
+  playwright="$(node -p 'require("./templates/react/spa/package.json").devDependencies["@playwright/test"]')"
+  npx --yes "playwright@$playwright" install-deps chromium >"$work/browser-deps.log" 2>&1 ||
+    { echo "FAIL the libraries of the browser"; tail -20 "$work/browser-deps.log"; exit 1; }
+fi
 
 for template in "$@"; do
   variants=(clean sample)
