@@ -59,8 +59,57 @@ refuses() {
   local message="$1" output
   shift
   if output="$("$@" 2>&1)"; then echo "It should have failed: $*"; return 1; fi
-  grep -qF "$message" <<<"$output" || { echo "Unexpected error: $output"; return 1; }
+  grep -qF -- "$message" <<<"$output" || { echo "Unexpected error: $output"; return 1; }
 }
+
+# The skills command must bring the guides and skills of a new project to an existing one, named after
+# its solution, keep the skills of the team, and refuse to overwrite changes that are not committed.
+check_skills() (
+  package="$1"
+  expected="$work/expected/Skills.App"
+  scaffolds() { npx --yes --package "$package" scaffolds "$@"; }
+  # message, then the paths to commit
+  commit() { git add -- "${@:2}" && git -c user.name=t -c user.email=t@t commit -qm "$1"; }
+  dotnet new dotnet-vsa -n Skills.App -o "$expected" --debug:custom-hive "$hive" >/dev/null || exit 1
+  mkdir skills-project && cd skills-project || exit 1
+  refuses "uses Git" scaffolds skills dotnet-vsa || exit 1
+  git init -q && git config core.autocrlf false && touch Skills.App.slnx || exit 1
+  commit start . || exit 1
+  # Changes in other files do not stop it, before or after the first install.
+  echo "Work in progress" >Unrelated.cs
+  scaffolds skills dotnet-vsa || exit 1
+  commit skills . || exit 1
+  echo "More work" >>Unrelated.cs
+  # It replaces its own files, removing what is gone from a skill, and keeps the skills of the team.
+  mkdir .claude/skills/team-skill && echo "Ours" >.claude/skills/team-skill/SKILL.md
+  echo "Old" >AGENTS.md && echo "Old" >.claude/skills/vsa-cqrs/removed.md
+  commit old .claude AGENTS.md || exit 1 # Unrelated.cs stays uncommitted
+  scaffolds skills dotnet-vsa || exit 1
+  for path in AGENTS.md CLAUDE.md GEMINI.md docs/conventions.md; do
+    cmp "$expected/$path" "$path" || exit 1
+  done
+  for skill in "$expected"/.claude/skills/*/; do
+    diff -r "$skill" ".claude/skills/$(basename "$skill")" || exit 1
+  done
+  [ "$(cat .claude/skills/team-skill/SKILL.md)" = Ours ] || { echo "A skill of the team changed"; exit 1; }
+  grep -q "More work" Unrelated.cs || { echo "An unrelated file changed"; exit 1; }
+  commit updated . || exit 1
+  # It touches nothing that Git could not restore.
+  echo "Mine" >>AGENTS.md
+  refuses "not committed" scaffolds skills dotnet-vsa || exit 1
+  grep -q Mine AGENTS.md || { echo "Uncommitted changes were lost"; exit 1; }
+  git checkout -q AGENTS.md
+  echo "Local" >.claude/skills/vsa-api/notes.md && echo ".claude/skills/vsa-api/notes.md" >.gitignore
+  refuses "Git ignores" scaffolds skills dotnet-vsa || exit 1
+  [ -f .claude/skills/vsa-api/notes.md ] || { echo "An ignored file was deleted"; exit 1; }
+  rm .gitignore .claude/skills/vsa-api/notes.md
+  # The name comes from --name when there is no single solution file, and the options are checked.
+  rm Skills.App.slnx
+  refuses "--name" scaffolds skills dotnet-vsa || exit 1
+  scaffolds skills dotnet-vsa --name Skills.App || exit 1
+  refuses "is only for" scaffolds dotnet-vsa Other.App --name X || exit 1
+  refuses "for example" scaffolds skills || exit 1
+)
 
 # The one-command way must create the same project. npm packs it because it drops more files than pnpm.
 check_command() {
@@ -86,6 +135,7 @@ check_command() {
     diff -r "$work/expected/$name" "$name" || return 1
   done
   [ -z "$(find . -name scaffold.json)" ] || { echo "scaffold.json is in a project"; return 1; }
+  check_skills "$package" || return 1
   # A second run must refuse and leave the project as it was.
   refuses "The folder 'App.clean' already exists" npx --yes --package "$package" scaffolds dotnet-clean App.clean || return 1
   diff -r "$work/expected/App.clean" App.clean || return 1

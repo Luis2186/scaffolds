@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 // Creates a project with one command: pnpm dlx github:Luis2186/scaffolds <template> <name> [--sample]
-// It asks for what is missing, and leaves nothing installed.
+// It asks for what is missing, and leaves nothing installed. It also lists the templates, and brings
+// the skills and the guides of a template to an existing project.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { remove, UserError } from './shared.js';
+import { installSkills } from './skills.js';
 import * as dotnet from './technologies/dotnet.js';
 
-// The key is the folder in templates/ and the start of the template names.
+// The key is the folder in templates/ and the start of the template names. A technology exports:
+// label, exampleName, checkName(name), checkTools(), create({ template, name, sample, folder, output }),
+// and for the skills command: guides, skillsFolder and findName(folder). See technologies/dotnet.js.
 const technologies = { dotnet };
 const templatesFolder = fileURLToPath(new URL('../templates', import.meta.url));
 
@@ -47,10 +51,12 @@ function usage(templates) {
   return [
     'Usage: scaffolds <template> <name> [--sample]',
     '       scaffolds list',
+    '       scaffolds skills <template> [--name <name>]',
     '',
     list(templates),
     '',
     '--sample adds a small example, for studying.',
+    'skills installs or updates the skills and the guides of a template in the project of this folder.',
   ].join('\n');
 }
 
@@ -93,7 +99,7 @@ function create(template, name, sample) {
     template.technology.create({ template: template.name, name, sample, folder: template.folder });
   } catch (error) {
     remove(name); // It did not exist before, so what is there is half a project.
-    throw error;
+    throw error instanceof UserError ? new UserError(`The project was not created. ${error.message}`) : error;
   }
 }
 
@@ -103,7 +109,7 @@ async function main() {
   try {
     parsed = parseArgs({
       allowPositionals: true,
-      options: { sample: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
+      options: { sample: { type: 'boolean' }, name: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
     });
   } catch (error) {
     throw new UserError(`${error.message}\n\n${usage(templates)}`);
@@ -112,9 +118,20 @@ async function main() {
   const { values, positionals } = parsed;
   if (values.help) return console.log(usage(templates));
   if (positionals[0] === 'list') {
-    if (positionals.length > 1 || values.sample) throw new UserError("Write 'scaffolds list' without anything else.");
+    if (positionals.length > 1 || values.sample || values.name) {
+      throw new UserError("Write 'scaffolds list' without anything else.");
+    }
     return console.log(list(templates));
   }
+  if (positionals[0] === 'skills') {
+    if (positionals.length !== 2 || values.sample) {
+      throw new UserError(`Write 'scaffolds skills <template>', for example 'scaffolds skills ${templates[0].name}'.`);
+    }
+    const template = findTemplate(positionals[1], templates);
+    const folder = installSkills(template, values.name);
+    return console.log(`Done. The skills are in ${folder}. Review the changes with 'git status' and 'git diff'.`);
+  }
+  if (values.name) throw new UserError(`--name is only for 'scaffolds skills'.\n\n${usage(templates)}`);
   if (positionals.length > 2) throw new UserError(usage(templates));
 
   const [template, name] = await choose(positionals, templates);
