@@ -44,4 +44,8 @@ describe("contentSecurityPolicy", () => {
     expect(contentSecurityPolicy("n", false)).not.toMatch(/unsafe-/);
     expect(contentSecurityPolicy("n", true)).toMatch(/'unsafe-eval'/);
   });
+
+  it("does not upgrade requests, so that a site reached over plain HTTP still works", () => {
+    expect(contentSecurityPolicy("n", false)).not.toContain("upgrade-insecure-requests");
+  });
 });

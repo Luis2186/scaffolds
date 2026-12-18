@@ -16,6 +16,8 @@ export function contentSecurityPolicy(nonce: string, development = process.env.N
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    // No upgrade-insecure-requests: it breaks a site reached over plain HTTP, such as an internal address,
+    // and the Strict-Transport-Security header of next.config.ts already keeps browsers on HTTPS.
   ].join("; ");
 }
 

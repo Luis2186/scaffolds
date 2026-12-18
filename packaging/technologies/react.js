@@ -57,7 +57,7 @@ export function create({ template, name, folder, output = name }) {
 
 // Only in text: a file that is not valid UTF-8, such as an image, is left as it is.
 function replacePlaceholder(folder, name) {
-  const utf8 = new TextDecoder('utf-8', { fatal: true });
+  const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   for (const entry of readdirSync(folder, { withFileTypes: true, recursive: true })) {
     if (!entry.isFile()) continue;
     const file = join(entry.parentPath, entry.name);
