@@ -1,0 +1,2 @@
+# Exact versions in package.json, so that the lockfile and the manifest always say the same.
+save-exact=true

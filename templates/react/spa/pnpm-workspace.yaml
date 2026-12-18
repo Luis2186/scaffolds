@@ -1,0 +1,11 @@
+# pnpm settings. This project is a single package, so there is no list of packages.
+# Defense against a compromised package: the pnpm-security skill explains each setting.
+
+# Refuse versions published less than 3 days ago (in minutes): most malicious releases are found and removed sooner.
+minimumReleaseAge: 4320
+# Refuse a version that is published with weaker guarantees than the ones before it.
+trustPolicy: no-downgrade
+# A dependency that runs an install script fails the install, until it is listed under allowBuilds.
+strictDepBuilds: true
+# Dependencies of dependencies come only from the registry, never from Git or a URL.
+blockExoticSubdeps: true

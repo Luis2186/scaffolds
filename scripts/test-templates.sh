@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Generates a clean project and a --sample project from each template, builds them, runs their tests
-# and checks their migrations. Needs Docker and Node.js.
-# Usage: scripts/test-templates.sh [template folder...]     JOBS=2 limits the parallel runs (default 4).
+# Generates a clean project and a --sample project from each .NET template, builds them, runs their tests
+# and checks their migrations. Generates each React template and runs its lint, types, tests and build.
+# Needs Docker, Node.js and pnpm.
+# Usage: scripts/test-templates.sh [.NET template folder or React template name...]   JOBS=2 limits the parallel runs (default 4).
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+repo="$PWD"
 
 work="$(mktemp -d)"
 # Windows programs need a drive path.
@@ -11,7 +13,7 @@ command -v cygpath >/dev/null && work="$(cygpath -m "$work")"
 hive="$work/hive"
 trap 'rm -rf "$work"' EXIT
 
-[ $# -gt 0 ] || set -- layered clean vsa modular
+[ $# -gt 0 ] || set -- layered clean vsa modular react-spa react-next
 # Test the packages, because they are what people install.
 bash scripts/pack-templates.sh "$work/packages" >"$work/pack.log" 2>&1 || { cat "$work/pack.log"; exit 1; }
 for package in "$work"/packages/*.nupkg; do
@@ -53,6 +55,38 @@ check() {
       --context "$(basename "$file" .cs)" --project "$project" --startup-project "src/$name.Api") || return 1
   done < <(cd "$out" && grep -rlE 'sealed class \w+DbContext\(' src --include='*DbContext.cs')
 }
+
+# A React project must pass its own checks, installed from the lockfile of its template.
+check_react() {
+  local template="$1" name="acme-${1#react-}" out leftovers
+  out="$work/$name"
+  (cd "$work" && node "$repo/packaging/create.js" "$template" "$name") || return 1
+  leftovers="$(grep -rn 'app-template' "$out" --exclude-dir=.claude)"
+  [ -z "$leftovers" ] || { echo "LEFTOVER $leftovers"; return 1; }
+  for file in .gitignore .npmrc; do [ -f "$out/$file" ] || { echo "error: the project has no $file"; return 1; }; done
+  for file in gitignore npmrc scaffold.json; do [ ! -e "$out/$file" ] || { echo "error: $file is in the project"; return 1; }; done
+  cd "$out" || return 1
+  pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm build || return 1
+  # GitHub runners also need the libraries of the browser.
+  pnpm exec playwright install ${GITHUB_ACTIONS:+--with-deps} chromium && CI=1 pnpm e2e
+}
+
+# Some files are the same for every technology. They are copies, because each .NET package must be complete.
+check_shared() {
+  local file section='/^## Versions and GitHub/,/^## Documentation/p'
+  for file in .github/ISSUE_TEMPLATE/bug.yml .github/ISSUE_TEMPLATE/feature.yml .github/pull_request_template.md     .github/workflows/pr-title.yml .github/workflows/release.yml docs/decisions/0000-template.md     CLAUDE.md GEMINI.md .gitattributes scripts/setup-github.sh; do
+    cmp "templates/dotnet/_shared/root/$file" "templates/react/_shared/root/$file" || return 1
+  done
+  diff <(sed -n "$section" templates/dotnet/_shared/root/docs/conventions.md) \
+    <(sed -n "$section" templates/react/_shared/root/docs/conventions.md)
+}
+if check_shared >"$work/shared.log" 2>&1; then
+  echo "PASS shared files"
+else
+  echo "FAIL shared files: they differ between technologies"
+  cat "$work/shared.log"
+  touch "$work/failed"
+fi
 
 # expected message, command...
 refuses() {
@@ -111,6 +145,23 @@ check_skills() (
   refuses "for example" scaffolds skills || exit 1
 )
 
+# For React the name comes from package.json, and a skill group of one template only reaches that template.
+check_react_skills() (
+  package="$1"
+  scaffolds() { npx --yes --package "$package" scaffolds "$@"; }
+  (cd "$work/expected" && node "$root/packaging/create.js" react-next acme-web >/dev/null) || exit 1
+  mkdir react-skills && cd react-skills || exit 1
+  git init -q && echo '{ "name": "acme-web" }' >package.json || exit 1
+  scaffolds skills react-next || exit 1
+  for path in AGENTS.md CLAUDE.md GEMINI.md docs/conventions.md; do
+    cmp "$work/expected/acme-web/$path" "$path" || exit 1
+  done
+  diff -r "$work/expected/acme-web/.claude/skills" .claude/skills || exit 1
+  [ -d .claude/skills/nextjs-16 ] || { echo "react-next has no nextjs-16 skill"; exit 1; }
+  (cd "$work/expected" && node "$root/packaging/create.js" react-spa acme-spa-skills >/dev/null) || exit 1
+  [ ! -d "$work/expected/acme-spa-skills/.claude/skills/nextjs-16" ] || { echo "react-spa got a Next.js skill"; exit 1; }
+)
+
 # The one-command way must create the same project. npm packs it because it drops more files than pnpm.
 check_command() {
   local package failure extra folder template name sample root="$PWD"
@@ -134,8 +185,22 @@ check_command() {
     dotnet new "$template" -n "$name" -o "$work/expected/$name" ${sample[@]+"${sample[@]}"} --debug:custom-hive "$hive" >/dev/null || return 1
     diff -r "$work/expected/$name" "$name" || return 1
   done
+  # Every React folder with a scaffold.json must be listed, and the package must create what the repository creates.
+  for folder in "$root"/templates/react/*/scaffold.json; do
+    folder="$(basename "$(dirname "$folder")")"
+    template="react-$folder"
+    name="acme-$folder"
+    grep -qE "^  $template +[A-Z]" list.txt || { echo "Not listed: $template"; return 1; }
+    npx --yes --package "$package" scaffolds "$template" "$name" || return 1
+    (cd "$work/expected" && node "$root/packaging/create.js" "$template" "$name" >/dev/null) || return 1
+    diff -r "$work/expected/$name" "$name" || return 1
+  done
+  refuses "has no example" npx --yes --package "$package" scaffolds react-spa acme-other --sample || return 1
+  refuses "is not a valid name" npx --yes --package "$package" scaffolds react-spa Acme.Other || return 1
+  [ ! -e acme-other ] && [ ! -e Acme.Other ] || { echo "A refused project was created"; return 1; }
   [ -z "$(find . -name scaffold.json)" ] || { echo "scaffold.json is in a project"; return 1; }
   check_skills "$package" || return 1
+  check_react_skills "$package" || return 1
   # A second run must refuse and leave the project as it was.
   refuses "The folder 'App.clean' already exists" npx --yes --package "$package" scaffolds dotnet-clean App.clean || return 1
   diff -r "$work/expected/App.clean" App.clean || return 1
@@ -153,6 +218,16 @@ fi
 
 run() {
   local id="$1-$2"
+  if [ "$1" = react ]; then
+    if (check_react "$2") >"$work/$id.log" 2>&1; then
+      echo "PASS $2 ($(grep -oE 'Tests +[0-9]+ passed|^ +[0-9]+ passed \(' "$work/$id.log" | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n }') tests)"
+    else
+      echo "FAIL $2"
+      grep -E 'error|Error|✘|failed|LEFTOVER' "$work/$id.log" | sort -u | head -30
+      touch "$work/failed"
+    fi
+    return
+  fi
   if check "$1" "$2" >"$work/$id.log" 2>&1; then
     echo "PASS $id ($(grep -oE 'Total: [0-9]+' "$work/$id.log" | awk '{ n += $2 } END { print n }') tests)"
   else
@@ -163,7 +238,9 @@ run() {
 }
 
 for template in "$@"; do
-  for variant in clean sample; do
+  variants=(clean sample)
+  [[ "$template" != react-* ]] || { variants=("$template"); template=react; }
+  for variant in "${variants[@]}"; do
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do wait -n; done
     run "$template" "$variant" &
   done
