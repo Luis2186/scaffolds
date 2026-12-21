@@ -110,7 +110,7 @@ The `CreateFailureResult` helper uses a small reflection trick to construct `Res
 
 ```csharp
 internal sealed class LoggingBehavior<TMessage, TResponse>(
-    ILogger<LoggingBehavior<TMessage, TResponse>> logger)
+    IDiagnosticContext diagnosticContext)
     : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
     where TResponse : IResult
@@ -120,16 +120,12 @@ internal sealed class LoggingBehavior<TMessage, TResponse>(
         MessageHandlerDelegate<TMessage, TResponse> next,
         CancellationToken ct)
     {
-        var name = typeof(TMessage).Name;
-        logger.LogInformation("Handling {MessageName}", name);
+        diagnosticContext.Set("Command", typeof(TMessage).Name);
 
         var result = await next(message, ct);
 
-        if (result.IsSuccess)
-            logger.LogInformation("Handled {MessageName} successfully", name);
-        else
-            logger.LogWarning("Handled {MessageName} with failure: {ErrorCode}",
-                name, result.Error.Code);
+        if (result.IsFailure)
+            diagnosticContext.Set("ErrorCode", result.Error.Code);
 
         return result;
     }
@@ -137,8 +133,9 @@ internal sealed class LoggingBehavior<TMessage, TResponse>(
 ```
 
 Notes:
-- Uses `ILogger<T>` so the category includes the closed generic name (helpful when filtering logs).
-- Logs at `Information` for happy path, `Warning` for business failure (Result.Failure). Exceptions go to the global handler at `Error` level.
+- Adds fields to the request's canonical log line instead of writing lines of its own: one event per request (see `dotnet-logging`, Canonical Log Line).
+- `IDiagnosticContext` comes from Serilog and collects only inside `UseSerilogRequestLogging`. A job or consumer writes its own canonical line.
+- Exceptions reach the request line at `Error` level through the global handler.
 - **Don't log the message payload** — it may contain PII or secrets. Log the type name.
 
 ## AuditBehavior (when audit log returns)

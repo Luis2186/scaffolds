@@ -1,0 +1,93 @@
+# Canonical Log Line Reference
+
+One summary event per unit of work, written when it ends, with every field needed to answer questions about it. The pattern comes from Stripe: https://stripe.com/blog/canonical-log-lines
+
+## Why
+
+- Ordinary log lines describe steps. To learn what happened to one request, you join them by trace ID, which is slow, needs complex queries, and breaks when a line is missing.
+- Metrics answer only the questions chosen in advance. A canonical line answers new questions: filter and group by any field, after the fact.
+- It complements traces and metrics; it does not replace them. Traces show where time went inside one request. The canonical line shows patterns across many requests.
+
+## Required fields
+
+Every canonical line of a project has the same base fields, with the same names:
+
+| Field | Source | Example |
+|---|---|---|
+| `RequestMethod`, `RequestPath`, `StatusCode`, `Elapsed` | `UseSerilogRequestLogging` | `POST`, `/orders`, `201`, `48.3` |
+| `TraceId`, `SpanId` | Serilog with ASP.NET Core activity | links the line to its trace |
+| `Endpoint` | route template, set in `EnrichDiagnosticContext` | `/orders/{id}` |
+| `UserId` | authenticated user, or `anonymous` | `usr_123` |
+| `Command` | logging decorator | `CreateOrder` |
+| `ErrorCode` | logging decorator, only on failure | `Order.NotFound` |
+
+Modules add their own fields, such as `ItemCount`, a database query count or a cache hit. Add them to the list in the project's conventions before using them: a renamed field breaks every saved query.
+
+## Rules
+
+- Write the line in a `finally`, so a failed unit of work still has one. `UseSerilogRequestLogging` already does this for HTTP.
+- Writing the line must never fail the unit of work. Serilog sinks do not throw into the caller; keep it that way, and never compute a field with code that can throw.
+- Group by bounded values: route templates, command names, error codes, status codes. Ids and free text are fine as fields to filter by, never as fields to group by.
+- No PII, tokens or secrets in any field. The same rules as every other log line apply.
+- Level: `Information` on success, `Warning` for an expected failure, `Error` for an exception or a 5xx. Serilog's default level is `Error` for an exception or a status above 499, `Information` otherwise.
+
+## Jobs and message consumers
+
+Outside HTTP, no middleware writes the line. Write it yourself around the unit of work:
+
+```csharp
+internal sealed class InvoiceRunJob(ILogger<InvoiceRunJob> logger, IInvoiceRun run)
+{
+    public async Task ExecuteAsync(CancellationToken ct)
+    {
+        var fields = new Dictionary<string, object?> { ["Job"] = nameof(InvoiceRunJob) };
+        var started = Stopwatch.GetTimestamp();
+        Exception? failure = null;
+
+        try
+        {
+            fields["InvoiceCount"] = await run.ExecuteAsync(ct);
+        }
+        catch (Exception exception)
+        {
+            failure = exception;
+            throw;
+        }
+        finally
+        {
+            fields["Outcome"] = failure is null ? "succeeded" : "failed";
+            using (logger.BeginScope(fields))
+            {
+                logger.Log(
+                    failure is null ? LogLevel.Information : LogLevel.Error,
+                    failure,
+                    "Job {Job} finished {Outcome} in {Elapsed:0.0} ms",
+                    fields["Job"], fields["Outcome"], Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            }
+        }
+    }
+}
+```
+
+A message consumer does the same, with `Message` (the message type) and `MessageId` in place of `Job`. When many jobs or consumers exist, move this into one wrapper or filter instead of copying it.
+
+## Queries
+
+With Seq, the canonical lines of HTTP are the events that have `StatusCode`:
+
+```text
+-- Requests refused by rate limiting, by user
+select count(*) from stream where StatusCode = 429 group by UserId
+
+-- Latency per endpoint, without 4xx, which return early and skew the numbers
+select percentile(Elapsed, 50), percentile(Elapsed, 95), percentile(Elapsed, 99)
+from stream where StatusCode < 400 or StatusCode >= 500 group by Endpoint
+```
+
+Other aggregators (Elasticsearch, Grafana Loki, CloudWatch) query the same fields with their own syntax.
+
+## Pitfalls
+
+- Hot log storage is expensive. Keep canonical lines longer than ordinary lines, and archive old ones to cheap storage instead of deleting them.
+- 4xx responses are fast because they stop early. Exclude them when measuring latency.
+- A field added only in some branches of the code looks like missing data. Set a field the same way on every path, or leave it out.

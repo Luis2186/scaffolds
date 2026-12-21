@@ -1,10 +1,10 @@
 ---
 name: dotnet-logging
-description: "Serilog + OpenTelemetry structured logging and distributed tracing for .NET. Trigger: logging, tracing, correlation IDs, HTTP request/response logging, observability, Seq, Jaeger."
+description: "Serilog + OpenTelemetry structured logging and distributed tracing for .NET. Trigger: logging, tracing, correlation IDs, canonical log line, wide event, request logging, observability, Seq."
 license: MIT
 metadata:
   author: gentleman-programming
-  version: "1.1"
+  version: "1.2"
 ---
 
 ## When to Use
@@ -13,6 +13,7 @@ metadata:
 - Adding correlation IDs for request tracing
 - Configuring OpenTelemetry for distributed tracing
 - Creating logging decorators for CQRS pipeline
+- Adding a canonical log line: one summary event per request, job or message
 - Setting up Seq (dev) or production log sinks
 
 ---
@@ -25,6 +26,7 @@ metadata:
 ✅ Seq for local development (free individual tier)
 ✅ OpenTelemetry for production observability
 ✅ Correlation IDs on every request (propagated through async context)
+✅ ONE canonical log line per unit of work (request, job, message) — code adds fields to it instead of writing more lines
 ✅ Log at appropriate levels: Information for flow, Warning for expected failures, Error for unexpected
 ✅ CQRS logging via decorator — NOT inside handlers
 ✅ Correlation and trace IDs flow via OpenTelemetry context — do NOT propagate manually alongside OTel
@@ -53,6 +55,7 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
 });
 
 // Middleware (AFTER UseExceptionHandler, BEFORE MapEndpoints)
+// It writes the canonical log line of every request — see "Canonical Log Line" below
 app.UseSerilogRequestLogging(options =>
 {
     options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
@@ -149,6 +152,34 @@ _logger.LogInformation("Processing command " + commandName);
 
 ---
 
+## Canonical Log Line
+
+When a unit of work ends, write ONE event that holds everything needed to answer questions about it. In an incident you filter and group one event per request, instead of joining scattered lines by trace ID. For HTTP, `UseSerilogRequestLogging` already writes this event (`RequestMethod`, `RequestPath`, `StatusCode`, `Elapsed`), also when the request throws. Code only adds fields to it:
+
+```csharp
+// Program.cs — fields every request has
+app.UseSerilogRequestLogging(options =>
+{
+    options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+    {
+        // Route template, not the raw path: /orders/{id} groups, /orders/42 does not
+        diagnosticContext.Set("Endpoint",
+            (httpContext.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "unmatched");
+        diagnosticContext.Set("UserId",
+            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous");
+    };
+});
+
+// Handler — a field only this code knows (IDiagnosticContext comes from the constructor)
+diagnosticContext.Set("ItemCount", command.Items.Count);
+
+// Fields every command has (Command, ErrorCode) come from the CQRS Logging Decorator below
+```
+
+Field names are a contract: PascalCase, stable, one meaning each, listed in the project's conventions. Jobs and message consumers write their own line — see [references/canonical-log-line.md](references/canonical-log-line.md).
+
+---
+
 ## Correlation ID Middleware
 
 ```csharp
@@ -185,47 +216,34 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 
 ## CQRS Logging Decorator
 
+The decorator adds the command to the canonical log line instead of writing its own lines:
+
 ```csharp
 // Already defined in dotnet-cqrs skill — reference pattern:
-internal sealed class LoggingCommandHandler<TCommand, TResponse>
+internal sealed class LoggingCommandHandler<TCommand, TResponse>(
+    ICommandHandler<TCommand, TResponse> inner,
+    IDiagnosticContext diagnosticContext)
     : ICommandHandler<TCommand, TResponse>
     where TCommand : ICommand<TResponse>
 {
-    private readonly ICommandHandler<TCommand, TResponse> _inner;
-    private readonly ILogger<LoggingCommandHandler<TCommand, TResponse>> _logger;
-
     public async Task<Result<TResponse>> Handle(
         TCommand command, CancellationToken cancellationToken)
     {
-        var commandName = typeof(TCommand).Name;
+        diagnosticContext.Set("Command", typeof(TCommand).Name);
 
-        _logger.LogInformation("Processing command {CommandName} — {@Command}",
-            commandName, command);
-
-        var stopwatch = Stopwatch.StartNew();
-
-        var result = await _inner.Handle(command, cancellationToken);
-
-        stopwatch.Stop();
+        var result = await inner.Handle(command, cancellationToken);
 
         if (result.IsFailure)
         {
-            _logger.LogWarning(
-                "Command {CommandName} failed in {ElapsedMs}ms — {ErrorCode}: {ErrorDescription}",
-                commandName, stopwatch.ElapsedMilliseconds,
-                result.Error.Code, result.Error.Description);
-        }
-        else
-        {
-            _logger.LogInformation(
-                "Command {CommandName} completed in {ElapsedMs}ms",
-                commandName, stopwatch.ElapsedMilliseconds);
+            diagnosticContext.Set("ErrorCode", result.Error.Code);
         }
 
         return result;
     }
 }
 ```
+
+`IDiagnosticContext` collects only inside `UseSerilogRequestLogging`. A command run by a job or a consumer reaches its line through that job's own fields (references/canonical-log-line.md).
 
 ---
 
@@ -303,6 +321,8 @@ Local development logging?                    → Serilog + Seq (free individual
 Production logging?                           → Serilog + Console (JSON) → log aggregator
 Distributed tracing across services/modules?  → OpenTelemetry spans (references/opentelemetry.md)
 Custom span for a business operation?         → ActivitySource + Activity (references/opentelemetry.md)
+One summary event per request?               → UseSerilogRequestLogging + IDiagnosticContext.Set
+Summary event for a job or message consumer?  → Canonical line in finally (references/canonical-log-line.md)
 Request correlation?                          → CorrelationIdMiddleware + LogContext
 CQRS pipeline logging?                        → Logging decorator via Scrutor
 Using .NET Aspire?                            → Aspire dashboard replaces Seq for dev
@@ -324,6 +344,8 @@ Log outbound HttpClient calls?                → DelegatingHandler with header 
 ❌ Using Console.WriteLine instead of ILogger
 ❌ Logging inside tight loops (performance killer)
 ❌ Not enriching logs with context (user, operation, module)
+❌ Several "step done" lines per request instead of fields on the canonical line
+❌ Raw paths or unbounded values (ids, free text) as grouping fields on the canonical line
 ❌ Multiple disconnected pipelines (Console.WriteLine + ILogger + manual trace IDs)
 ❌ Logging request/response bodies in production without PII redaction
 ❌ Including PII or credentials in OpenTelemetry span attributes
@@ -334,4 +356,5 @@ Log outbound HttpClient calls?                → DelegatingHandler with header 
 ## References
 
 - `references/opentelemetry.md` — Full OTel setup: ActivitySource/Activity custom spans, instrumentation map (Npgsql, Redis, MassTransit, MongoDB), OTLP exporter config for Jaeger and Seq, resource attributes, span best practices.
+- `references/canonical-log-line.md` — Canonical log line: required fields, line for jobs and message consumers, queries, pitfalls.
 - `references/http-logging.md` — AddHttpLogging + HttpLoggingOptions, IHttpLoggingInterceptor for PII redaction, per-endpoint disable/override, DelegatingHandler for outbound HttpClient logging with header redaction.
