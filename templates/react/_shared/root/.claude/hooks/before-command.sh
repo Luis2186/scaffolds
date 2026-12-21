@@ -21,26 +21,31 @@ is_outside() { printf '%s\n' "$1" | grep -qE '^(/|~|\$HOME|[A-Za-z]:[\\/])|(^|/)
 while IFS= read -r segment; do
   segment="${segment#"${segment%%[![:space:]]*}"}"
   [ -n "$segment" ] || continue
-  first="$(words "$segment" | head -n 1)"
-  [ "$first" = sudo ] && segment="${segment#sudo }" && first="$(words "$segment" | head -n 1)"
+  # A command can come after a wrapper (sudo -u x, env, nohup, xargs) or a variable (FOO=1): look at every word.
+  all_words="$(words "$segment")"
+  first="$(printf '%s\n' "$all_words" | head -n 1)"
 
-  if [ "$first" = git ] && printf '%s' "$segment" | grep -qE '^git[[:space:]]+push([[:space:]]|$)' &&
-    words "$segment" | grep -qE '^(-f|--force|--force-with-lease|--force-if-includes|\+.+)$|^--force-with-lease='; then
+  if printf '%s\n' "$all_words" | grep -qx git && printf '%s\n' "$all_words" | grep -qx push &&
+    printf '%s\n' "$all_words" | grep -qE '^(-f|--force|--force-with-lease|--force-if-includes|\+.+)$|^--force-with-lease='; then
     block "Refused: a force push rewrites history others may have. Push normally, or ask the person to do it."
   fi
 
-  if [ "$first" = git ] && printf '%s' "$segment" | grep -qE '^git[[:space:]]+reset([[:space:]]|$)' &&
-    words "$segment" | grep -qx -- '--hard'; then
+  if printf '%s\n' "$all_words" | grep -qx git && printf '%s\n' "$all_words" | grep -qx reset &&
+    printf '%s\n' "$all_words" | grep -qx -- '--hard'; then
     block "Refused: 'git reset --hard' throws away uncommitted work. Use 'git stash' or ask the person first."
   fi
 
   # rm with both -r and -f, when one of its targets is outside the project: absolute, in the home folder, or above (..).
-  if [ "$first" = rm ]; then
-    flags="$(words "$segment" | sed -n '2,$p' | grep -E '^-')"
+  # After xargs the targets come from the previous command, so every word of the line counts as a target.
+  after_rm="$(printf '%s\n' "$all_words" | sed -n '/^\(.*\/\)\{0,1\}rm$/,$p' | sed -n '2,$p')"
+  if [ -n "$after_rm" ]; then
+    flags="$(printf '%s\n' "$after_rm" | grep -E '^-')"
     if printf '%s\n' "$flags" | grep -qE '^-[a-zA-Z]*r|^--recursive$' && printf '%s\n' "$flags" | grep -qE '^-[a-zA-Z]*f|^--force$'; then
+      targets="$(printf '%s\n' "$after_rm" | grep -vE '^-')"
+      printf '%s\n' "$all_words" | grep -qx xargs && targets="$(words "$command")"
       while IFS= read -r target; do
         is_outside "$target" && block "Refused: 'rm -rf $target' is outside the project. Delete only inside the project, with a relative path."
-      done < <(words "$segment" | sed -n '2,$p' | grep -vE '^-')
+      done <<<"$targets"
     fi
   fi
 

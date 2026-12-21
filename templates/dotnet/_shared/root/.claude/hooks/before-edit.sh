@@ -26,15 +26,16 @@ for pattern in "${secret_patterns[@]}"; do
   fi
 done
 
-# A password in a connection string (Host=db;Password=...): the key starts the string or follows ; or a quote.
-# The local development default and placeholders are allowed.
+# A password given as a setting: Host=db;Password=..., Host=db; Password=..., POSTGRES_PASSWORD=...
+# The key starts the text or follows ;, a quote, a space or _; a name such as newPassword= is code, not a setting.
+# The local development default and placeholders (your-password, change-me, example) are allowed.
 while IFS= read -r password; do
   case "$password" in
-    '' | postgres | password | changeme | '$'* | '<'* | '{'* | '['*) ;;
+    '' | postgres | password | changeme | change-me | '$'* | '<'* | '{'* | '['* | [Yy]our[-_]* | *[Ee]xample*) ;;
     *) block "Refused: a connection string with a real password in $path." \
       "Keep only the local development password (postgres) or a placeholder, and read the real one from configuration." ;;
   esac
-done < <(printf '%s' "$new_text" | grep -oiE '(^|[;"'"'"'])password=[^;"'"'"'[:space:]\\]*' | sed -E 's/^[^=]*=//')
+done < <(printf '%s' "$new_text" | grep -oiE '(^|[;"'"'"'[:space:]_])password=[^;"'"'"'[:space:]\\]*' | sed -E 's/^[^=]*=//')
 
 case "$name" in
   pnpm-lock.yaml | packages.lock.json)
