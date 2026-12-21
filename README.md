@@ -20,7 +20,13 @@ For .NET, use a PascalCase name, with dots if you want them. Hyphens are not val
 
 You need Node.js 22 or later. The .NET templates also need the .NET SDK 10 or later, and the React projects need pnpm to run. You do not need an account.
 
-You get the newest version, although pnpm reuses its copy for a day. To skip that copy, set `PNPM_CONFIG_DLX_CACHE_MAX_AGE` to `0` for the command.
+pnpm reuses what it downloaded for a day, so a template published since your last run may be missing. To always get the newest version, run this once:
+
+```bash
+pnpm config set dlx-cache-max-age 0 --global
+```
+
+Each `pnpm dlx` then downloads again, which takes a few more seconds. To skip the copy for a single run instead, use `pnpm --config.dlx-cache-max-age=0 dlx github:Luis2186/scaffolds list`.
 
 ### Without Node.js
 
