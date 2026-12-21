@@ -9,7 +9,7 @@ How to validate `IOptions<T>` (configuration objects) at start-up. Different mec
 | `[Required]`, `[Range]`, etc. | Trivial shape: required keys, ranges. | `services.AddOptions<T>().ValidateDataAnnotations()` |
 | `IValidateOptions<T>` | Cross-field, business invariants, complex format checks. | `services.AddSingleton<IValidateOptions<T>, MyValidator>()` |
 
-For NexusApi, use `IValidateOptions<T>` whenever the options have ANY non-trivial rule. DataAnnotations is fine as a complement for simple required/range checks.
+In this project, use `IValidateOptions<T>` whenever the options have ANY non-trivial rule. DataAnnotations is fine as a complement for simple required/range checks.
 
 ## Why validate at start-up
 
@@ -109,7 +109,7 @@ internal sealed class SalesOptionsFluentValidator
 Pros: consistent rule syntax across Commands and Options.
 Cons: pulls FluentValidation into Infrastructure projects that might not otherwise need it.
 
-For NexusApi, use plain `IValidateOptions<T>` for options (no FluentValidation dependency in Infrastructure) and reserve FluentValidation for Application-layer Commands.
+In this project, use plain `IValidateOptions<T>` for options (no FluentValidation dependency in Infrastructure) and reserve FluentValidation for Application-layer Commands.
 
 ## Multiple options classes
 

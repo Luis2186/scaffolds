@@ -3,7 +3,7 @@ name: dotnet-domain
 description: "Trigger: domain entity, aggregate root, value object, domain event, strongly typed ID, UUIDv7, smart enum, primitive obsession, DDD tactical pattern. .NET domain layer conventions."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.1"
 ---
 

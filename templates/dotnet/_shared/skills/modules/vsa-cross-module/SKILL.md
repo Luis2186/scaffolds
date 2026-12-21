@@ -3,7 +3,7 @@ name: vsa-cross-module
 description: "Trigger: cross-module, cross-schema query, transaction across modules, module communication, strong vs eventual consistency, BFF, reporting module. Query and write coordination across schema-per-module boundaries in a Modular Monolith."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.0"
 ---
 

@@ -3,7 +3,7 @@ name: dotnet-postgres
 description: "Trigger: PostgreSQL, Postgres, Npgsql, JSONB, ILIKE, partial index, CTE, citext, isolation level, serialization 40001, snake_case, EXPLAIN, GIN, BRIN. PostgreSQL-specific EF Core and Dapper conventions for .NET."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.2"
 ---
 

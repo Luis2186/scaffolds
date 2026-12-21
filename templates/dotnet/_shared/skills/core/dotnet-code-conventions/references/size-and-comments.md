@@ -68,7 +68,7 @@ A comment is a tax. It must pay for itself.
 - **Restating the method signature**: `// Gets the system by id` above `GetSystemByIdAsync`.
 - **History of changes**: that lives in git, not source.
 - **Reference to the current task / PR / ticket**: belongs in the commit message or PR description, not the code. Rots over time.
-- **TODO without a specific tracker**: `// TODO: improve this` is noise. Use `// TODO(NEXUS-123): handle the locale case`.
+- **TODO without a specific tracker**: `// TODO: improve this` is noise. Use `// TODO(PROJ-123): handle the locale case`.
 
 ### The renaming test
 

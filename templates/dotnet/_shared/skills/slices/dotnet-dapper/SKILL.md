@@ -3,7 +3,7 @@ name: dotnet-dapper
 description: "Trigger: query, read side, SQL, Dapper, pagination, projection, dynamic filter, query handler, read model, JOIN, UNION, index, concurrency. Engine-agnostic Dapper / raw-SQL read-side conventions for .NET."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.1"
 ---
 
