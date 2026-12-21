@@ -5,5 +5,7 @@ import { HomeIntro } from "./home-intro";
 it("names the site in its heading", () => {
   render(<HomeIntro />);
 
-  expect(screen.getByRole("heading", { level: 1, name: "app-template" })).toBeInTheDocument();
+  const heading = screen.getByRole("heading", { level: 1, name: "app-template" });
+
+  expect(heading).toBeInTheDocument();
 });

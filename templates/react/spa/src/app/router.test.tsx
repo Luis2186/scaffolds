@@ -10,11 +10,15 @@ function renderAt(path: string) {
 it("shows the home page at the root", async () => {
   renderAt("/");
 
-  expect(await screen.findByRole("heading", { level: 1, name: "app-template" })).toBeInTheDocument();
+  const heading = await screen.findByRole("heading", { level: 1, name: "app-template" });
+
+  expect(heading).toBeInTheDocument();
 });
 
 it("shows the not found page for an unknown address", async () => {
   renderAt("/missing");
 
-  expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
+  const heading = await screen.findByRole("heading", { level: 1, name: "Page not found" });
+
+  expect(heading).toBeInTheDocument();
 });

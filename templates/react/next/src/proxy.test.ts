@@ -5,16 +5,22 @@ import { config, contentSecurityPolicy, proxy } from "./proxy";
 
 describe("proxy", () => {
   it("sends the same new nonce to the page and in the policy", () => {
-    const response = proxy(new NextRequest("http://localhost/"));
+    const request = new NextRequest("http://localhost/");
+    const response = proxy(request);
     const policy = response.headers.get("Content-Security-Policy") ?? "";
     const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
 
+    const forwarded = response.headers.get("x-middleware-request-x-nonce");
+
     expect(nonce).toBeTruthy();
-    expect(response.headers.get("x-middleware-request-x-nonce")).toBe(nonce);
+    expect(forwarded).toBe(nonce);
   });
 
   it("gives each request its own nonce", () => {
-    const policies = [1, 2].map(() => proxy(new NextRequest("http://localhost/")).headers.get("Content-Security-Policy"));
+    const policies = [1, 2].map(() => {
+      const request = new NextRequest("http://localhost/");
+      return proxy(request).headers.get("Content-Security-Policy");
+    });
 
     expect(policies[0]).not.toBe(policies[1]);
   });
@@ -25,27 +31,42 @@ describe("the pages the proxy protects", () => {
     unstable_doesMiddlewareMatch({ config, url, ...(headers && { headers }) });
 
   it("includes every page, even one whose address starts like the API", () => {
-    expect(protects("/")).toBe(true);
-    expect(protects("/apiary")).toBe(true);
-    expect(protects("/robots.txt/more")).toBe(true);
+    const home = protects("/");
+    const apiary = protects("/apiary");
+    const nested = protects("/robots.txt/more");
+
+    expect(home).toBe(true);
+    expect(apiary).toBe(true);
+    expect(nested).toBe(true);
   });
 
   it("leaves out the API, the static files and the prefetches", () => {
-    expect(protects("/api")).toBe(false);
-    expect(protects("/api/health")).toBe(false);
-    expect(protects("/_next/static/chunk.js")).toBe(false);
-    expect(protects("/robots.txt")).toBe(false);
-    expect(protects("/", { "next-router-prefetch": "1" })).toBe(false);
+    const api = protects("/api");
+    const health = protects("/api/health");
+    const chunk = protects("/_next/static/chunk.js");
+    const robots = protects("/robots.txt");
+    const prefetch = protects("/", { "next-router-prefetch": "1" });
+
+    expect(api).toBe(false);
+    expect(health).toBe(false);
+    expect(chunk).toBe(false);
+    expect(robots).toBe(false);
+    expect(prefetch).toBe(false);
   });
 });
 
 describe("contentSecurityPolicy", () => {
   it("allows eval and inline styles only in development", () => {
-    expect(contentSecurityPolicy("n", false)).not.toMatch(/unsafe-/);
-    expect(contentSecurityPolicy("n", true)).toMatch(/'unsafe-eval'/);
+    const production = contentSecurityPolicy("n", false);
+    const development = contentSecurityPolicy("n", true);
+
+    expect(production).not.toMatch(/unsafe-/);
+    expect(development).toMatch(/'unsafe-eval'/);
   });
 
   it("does not upgrade requests, so that a site reached over plain HTTP still works", () => {
-    expect(contentSecurityPolicy("n", false)).not.toContain("upgrade-insecure-requests");
+    const policy = contentSecurityPolicy("n", false);
+
+    expect(policy).not.toContain("upgrade-insecure-requests");
   });
 });

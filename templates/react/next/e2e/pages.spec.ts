@@ -10,14 +10,19 @@ for (const { path, status, heading } of [
     page.on("console", (message) => {
       // The browser reports the expected 404 of the page itself as an error too.
       const expected404 = status === 404 && message.location().url === page.url() && message.text().includes("404");
-      if (message.type() === "error" && !expected404) errors.push(message.text());
+      const text = message.text();
+      if (message.type() === "error" && !expected404) errors.push(text);
     });
 
     const response = await page.goto(path);
 
-    expect(response?.status()).toBe(status);
-    expect(response?.headers()["content-security-policy"]).toMatch(/'nonce-/);
-    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    const policy = response?.headers()["content-security-policy"];
+    const title = page.getByRole("heading", { level: 1, name: heading });
+    const code = response?.status();
+
+    expect(code).toBe(status);
+    expect(policy).toMatch(/'nonce-/);
+    await expect(title).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations).toEqual([]);
     // A script blocked by the Content-Security-Policy, or a page that failed to start, shows here.
@@ -26,8 +31,11 @@ for (const { path, status, heading } of [
 }
 
 test("search engines find the sitemap", async ({ request }) => {
-  const robots = await (await request.get("/robots.txt")).text();
+  const robotsResponse = await request.get("/robots.txt");
+  const robots = await robotsResponse.text();
+  const sitemap = await request.get("/sitemap.xml");
+  const sitemapFound = sitemap.ok();
 
   expect(robots).toContain("/sitemap.xml");
-  expect((await request.get("/sitemap.xml")).ok()).toBe(true);
+  expect(sitemapFound).toBe(true);
 });
