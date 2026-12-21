@@ -7,8 +7,8 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 import { projectChecks } from "./eslint-rules/config.js";
 
-export default defineConfig([
-  globalIgnores([".claude", "dist", "coverage", "playwright-report", "test-results", "eslint.config.js", "eslint-rules"]),
+// The shared rule sets. eslint-rules/project-rules.test.js checks that no rule they turn on is turned off later.
+export const presets = [
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   reactHooks.configs.flat["recommended-latest"],
@@ -16,6 +16,11 @@ export default defineConfig([
   youMightNotNeedAnEffect.configs.recommended,
   // Catches what only a screen reader would report: a label bound to nothing, a click on a plain div.
   jsxA11y.configs.recommended,
+];
+
+export default defineConfig([
+  globalIgnores([".claude", "dist", "coverage", "playwright-report", "test-results", "eslint.config.js", "eslint-rules"]),
+  ...presets,
   // The checks every project shares: nested calls, feature boundaries, reasons for suppressions, and the conventions.
   ...projectChecks,
   {
