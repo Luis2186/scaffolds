@@ -2,28 +2,32 @@
 
 These rules are the same for every React project. [AGENTS.md](../AGENTS.md) holds what is specific to this one.
 
+Each rule says which tool checks it. A check that fails breaks `pnpm lint`, `pnpm typecheck` or `pnpm test`, and CI runs all three. The rules marked *review* cannot be decided by a tool and are left to people and agents. The local ESLint rules live in `eslint-rules/`, each with its tests, and `eslint.config.js` turns them on.
+
 ## Code
 
-- **TypeScript is strict, and `any` is not an answer.** Data that comes from outside (an API, the URL, storage, environment variables) is `unknown` until a Zod schema parses it. Take the type from the schema with `z.infer`.
-- **Server data lives in TanStack Query**, never copied into component state. Build query keys in one place per feature, so that invalidating them is predictable.
-- **Forms use React Hook Form with a Zod schema.** The same schema validates and types the form.
-- **The React Compiler memoizes.** Do not add `useMemo`, `useCallback` or `memo` unless a measurement shows it is needed.
-- **An effect is for synchronizing with something outside React.** State that can be computed from props or state is computed while rendering.
-- **Style with Tailwind classes.** Colors, fonts and spacing come from the theme in `src/styles.css` (`@theme`), never from values written in a component. Join classes with `cn()`.
-- **Accessible by default:** a real `<button>` or `<a>` for actions, a label for every field, and a page that works with the keyboard alone. ESLint checks part of it and the end-to-end tests check the rest with axe.
-- **Lint errors are errors, and the answer is to fix them.** Do not hide a finding with `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, a skipped test or a weaker setting.
-- If a rule is wrong for a case, relax it only there, with the reason beside it. An agent asks before doing it.
+- **TypeScript is strict, and `any` is not an answer.** Data that comes from outside (an API, the URL, storage, environment variables) is `unknown` until a Zod schema parses it. Take the type from the schema with `z.infer`. *Checked by:* `tsc` in strict mode and typescript-eslint `strictTypeChecked` (`no-explicit-any`, the `no-unsafe-*` rules). That the data is parsed with Zod is *review*.
+- **Server data lives in TanStack Query**, never copied into component state. Build query keys in one place per feature, so that invalidating them is predictable. *Review.*
+- **Forms use React Hook Form with a Zod schema.** The same schema validates and types the form. *Review.*
+- **The React Compiler memoizes.** Do not add `useMemo`, `useCallback` or `memo` unless a measurement shows it is needed. *Checked by:* ESLint `no-restricted-imports` and `no-restricted-syntax` (also `React.useMemo`).
+- **An effect is for synchronizing with something outside React.** State that can be computed from props or state is computed while rendering. *Checked by:* `eslint-plugin-react-you-might-not-need-an-effect` and `react-hooks`.
+- **Style with Tailwind classes.** Colors, fonts and spacing come from the theme in `src/styles.css` (`@theme`), never from values written in a component. Join classes with `cn()`. *Checked by:* the local rules `project/no-arbitrary-tailwind-values` (`bg-[#fff]`, `text-[13px]`, `p-[3px]`) and ESLint `no-restricted-syntax` (the JSX `style` attribute). Values that are variables (`bg-[var(--brand)]`) are allowed.
+- **Accessible by default:** a real `<button>` or `<a>` for actions, a label for every field, and a page that works with the keyboard alone. `eslint-plugin-jsx-a11y-x` checks part of it and the end-to-end tests check the rest with axe.
+- **Lint errors are errors, and the answer is to fix them.** Do not hide a finding with `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, a skipped test or a weaker setting. *Checked by:* `--max-warnings 0`; `@typescript-eslint/ban-ts-comment` (`@ts-ignore` and `@ts-nocheck` never, `@ts-expect-error` only with a description); `no-restricted-syntax` (`it.skip`, `it.only`, `test.fixme`, `xit` and the like).
+- If a rule is wrong for a case, relax it only there, with the reason beside it: `// eslint-disable-next-line <rule> -- <why>`. An agent asks before doing it. *Checked by:* the local rule `project/disable-reason` (a directive without ` -- <why>` fails, and `pnpm test` also finds the bare `/* eslint-disable */` that ESLint cannot report) and `reportUnusedDisableDirectives` (a directive that hides nothing fails).
+- **A call is not an argument of another call.** Give the inner result a name: `const sum = add(2, 2); average(sum)`, and `const heading = screen.getByRole("heading"); expect(heading)`. Method chains (`a.b().c()`), calls inside a function (`items.map((i) => i.id())`), calls inside an object or array literal (`z.object({ name: z.string() })`) and `new URL(path)` as an argument are fine. *Checked by:* the local rule `project/no-nested-calls`.
+- **Features are independent.** A feature never imports another feature, and `src/shared` never imports a feature or `src/app`. *Checked by:* the local rule `project/feature-boundaries`. Naming, comments and where code belongs are *review*.
 
 ## Tests
 
-- Component and unit tests use Vitest and Testing Library, next to the code they test (`*.test.ts` or `*.test.tsx`). Find elements as a person does: by role, label or text.
-- A test that reaches the network fails, saying which request was not mocked. Mock what the code reads.
-- End-to-end tests use Playwright in `e2e/` and run against the production build. Each page checks its accessibility with axe.
+- Component and unit tests use Vitest and Testing Library, next to the code they test (`*.test.ts` or `*.test.tsx`). Find elements as a person does: by role, label or text. *Checked by:* `eslint-plugin-jsx-a11y-x` for markup; the choice of query is *review*.
+- A test that reaches the network fails, saying which request was not mocked. Mock what the code reads. *Checked by:* the test setup in `src/test/setup.ts`.
+- End-to-end tests use Playwright in `e2e/` and run against the production build. Each page checks its accessibility with axe. *Checked by:* the e2e tests themselves (`pnpm e2e`).
 
 ## Dependencies
 
-- Add packages with `pnpm add`, which writes the exact version. Commit `pnpm-lock.yaml` with the change.
-- pnpm refuses versions published less than 3 days ago, and packages that run install scripts unless `pnpm-workspace.yaml` allows them. Allow one only after reading what its script does. The `pnpm-security` skill explains each setting.
+- Add packages with `pnpm add`, which writes the exact version. Commit `pnpm-lock.yaml` with the change. *Checked by:* CI installs with a frozen lockfile.
+- pnpm refuses versions published less than 3 days ago, and packages that run install scripts unless `pnpm-workspace.yaml` allows them. Allow one only after reading what its script does. The `pnpm-security` skill explains each setting. *Checked by:* pnpm itself (`minimumReleaseAge`, `strictDepBuilds`).
 - Node.js is pinned in `package.json` (`devEngines`), and pnpm downloads that version by itself. Change it there, in CI and in the Dockerfile together.
 
 ## Versions and GitHub
@@ -49,6 +53,10 @@ The `release-versioning` skill guides all of this, and what to do when a check f
 ## Documentation
 
 Write it when the code is finished and **before merging, in the same pull request**. Update what the change made outdated, and nothing else: `README.md` to run it, `AGENTS.md` for the structure, this file for the rules, and `docs/decisions` for a choice that is hard to undo. Decisions are not rewritten: add another and mark the old one as replaced. The `docs-after-change` skill guides it.
+
+## Hooks
+
+`.claude/settings.json` runs the checks of this project for Claude Code at the right moment, and sends what fails back to the agent. Before writing a file it refuses secrets, hand edits to generated files (lockfiles, the EF model snapshot) and changes to a migration already on `main`. Before a command it refuses force pushes, `git reset --hard`, `rm -rf` outside the project and reading `.env`. After an edit it lints or builds what changed, and before finishing it runs the tests if code changed. The hooks hold no rules of their own: change a rule in its tool, not in a hook.
 
 ## Skills
 

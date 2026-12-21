@@ -97,7 +97,10 @@ public sealed class OrdersApiTests(ApiFactory factory)
     {
         Guid id = await CreateOrderAsync();
 
-        HttpResponseMessage[] responses = await Task.WhenAll(PostAsync(id, "ship"), PostAsync(id, "cancel"));
+        Task<HttpResponseMessage> ship = PostAsync(id, "ship");
+        Task<HttpResponseMessage> cancel = PostAsync(id, "cancel");
+
+        HttpResponseMessage[] responses = await Task.WhenAll(ship, cancel);
 
         responses.Select(r => r.StatusCode).Should()
             .BeEquivalentTo([HttpStatusCode.NoContent, HttpStatusCode.Conflict]);
@@ -107,8 +110,9 @@ public sealed class OrdersApiTests(ApiFactory factory)
     public async Task UnknownOrder_Returns404()
     {
         var id = Guid.NewGuid();
+        Uri uri = OrderUri(id);
 
-        (await _client.GetAsync(OrderUri(id), Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _client.GetAsync(uri, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await PostAsync(id, "ship")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await PostAsync(id, "cancel")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -116,7 +120,8 @@ public sealed class OrdersApiTests(ApiFactory factory)
     [Fact]
     public async Task FailedRequest_PutsItsErrorCodeOnTheCanonicalLogLine()
     {
-        Uri uri = OrderUri(Guid.NewGuid());
+        var id = Guid.NewGuid();
+        Uri uri = OrderUri(id);
 
         await _client.GetAsync(uri, Ct);
 
@@ -135,12 +140,16 @@ public sealed class OrdersApiTests(ApiFactory factory)
 
     private async Task<string?> GetStatusAsync(Guid id)
     {
-        JsonElement order = await _client.GetFromJsonAsync<JsonElement>(OrderUri(id), Ct);
+        Uri uri = OrderUri(id);
+        JsonElement order = await _client.GetFromJsonAsync<JsonElement>(uri, Ct);
         return order.GetProperty("status").GetString();
     }
 
-    private Task<HttpResponseMessage> PostAsync(Guid id, string action) =>
-        _client.PostAsync(OrderUri(id, "/" + action), content: null, Ct);
+    private Task<HttpResponseMessage> PostAsync(Guid id, string action)
+    {
+        Uri uri = OrderUri(id, "/" + action);
+        return _client.PostAsync(uri, content: null, Ct);
+    }
 
     private static Uri OrderUri(Guid id, string suffix = "") => new($"/api/v1/orders/{id}{suffix}", UriKind.Relative);
 }

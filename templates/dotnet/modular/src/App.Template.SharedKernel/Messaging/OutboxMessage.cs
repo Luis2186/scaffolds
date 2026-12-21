@@ -35,11 +35,9 @@ public sealed class OutboxMessage
     public static OutboxMessage From(IIntegrationEvent integrationEvent)
     {
         Type type = integrationEvent.GetType();
-        return new OutboxMessage(
-            integrationEvent.EventId,
-            IntegrationEventName.Of(type),
-            JsonSerializer.Serialize(integrationEvent, type),
-            integrationEvent.OccurredOn);
+        string name = IntegrationEventName.Of(type);
+        string content = JsonSerializer.Serialize(integrationEvent, type);
+        return new OutboxMessage(integrationEvent.EventId, name, content, integrationEvent.OccurredOn);
     }
 
     public void MarkProcessed(DateTimeOffset now)
@@ -53,6 +51,7 @@ public sealed class OutboxMessage
     {
         Attempts++;
         Error = error;
-        NextAttemptOn = now.AddSeconds(Math.Pow(2, Attempts));
+        double seconds = Math.Pow(2, Attempts);
+        NextAttemptOn = now.AddSeconds(seconds);
     }
 }

@@ -22,7 +22,8 @@ export function contentSecurityPolicy(nonce: string, development = process.env.N
 }
 
 export function proxy(request: NextRequest) {
-  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const id = crypto.randomUUID();
+  const nonce = Buffer.from(id).toString("base64");
   const policy = contentSecurityPolicy(nonce);
 
   const headers = new Headers(request.headers);

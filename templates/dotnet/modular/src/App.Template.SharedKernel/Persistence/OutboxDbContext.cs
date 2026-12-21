@@ -51,7 +51,8 @@ public abstract class OutboxDbContext(DbContextOptions options, string schema) :
             {
                 if (ToIntegrationEvent(domainEvent) is { } integrationEvent)
                 {
-                    OutboxMessages.Add(OutboxMessage.From(integrationEvent));
+                    OutboxMessage message = OutboxMessage.From(integrationEvent);
+                    OutboxMessages.Add(message);
                 }
             }
 

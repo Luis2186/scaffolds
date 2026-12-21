@@ -28,6 +28,7 @@ The key is where interfaces live: `Domain` defines `I<Entity>Repository` and `In
 ## Rules
 
 - `Domain` depends only on .NET. `Application` knows neither EF Core nor HTTP. `DependencyTests` checks both.
+- `Infrastructure` does not know `Api`. Repository interfaces are in `Domain` and their implementations in `Infrastructure`. Handlers are `Application/<Entities>/<UseCase>/<UseCase>Handler.cs`, validators are in `Application`, endpoints are `Api/Endpoints/<Entities>/<UseCase>Endpoint.cs`, and the DbContext and mappings are in `Infrastructure`. `StructureTests` checks it.
 - The rule lives in the entity. A handler coordinates; it does not decide.
 - Add an interface when the dependency must point inward, not for every class.
 

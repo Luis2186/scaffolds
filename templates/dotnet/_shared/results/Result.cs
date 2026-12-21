@@ -16,7 +16,11 @@ public class Result
 
     public static Result Success() => new(Error.None);
 
-    public static Result Failure(Error error) => new(RequireFailure(error));
+    public static Result Failure(Error error)
+    {
+        Error failure = RequireFailure(error);
+        return new(failure);
+    }
 
     public static implicit operator Result(Error error) => Failure(error);
 
@@ -33,7 +37,7 @@ public sealed class Result<TValue> : Result
 
     private Result(TValue value) : base(Error.None) => _value = value;
 
-    private Result(Error error) : base(RequireFailure(error))
+    private Result(Error error) : base(error)
     {
     }
 
@@ -43,5 +47,9 @@ public sealed class Result<TValue> : Result
 
     public static implicit operator Result<TValue>(TValue value) => new(value);
 
-    public static implicit operator Result<TValue>(Error error) => new(error);
+    public static implicit operator Result<TValue>(Error error)
+    {
+        Error failure = RequireFailure(error);
+        return new(failure);
+    }
 }

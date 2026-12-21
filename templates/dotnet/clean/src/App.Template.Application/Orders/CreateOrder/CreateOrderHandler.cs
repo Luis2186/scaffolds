@@ -6,7 +6,8 @@ public sealed class CreateOrderHandler(IOrderRepository orders, TimeProvider clo
 {
     public async Task<Guid> HandleAsync(CreateOrderCommand command, CancellationToken ct)
     {
-        var order = Order.Create(command.CustomerName, clock.GetUtcNow());
+        DateTimeOffset now = clock.GetUtcNow();
+        var order = Order.Create(command.CustomerName, now);
 
         orders.Add(order);
         await orders.SaveChangesAsync(ct);

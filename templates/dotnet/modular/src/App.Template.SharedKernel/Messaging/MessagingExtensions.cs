@@ -21,8 +21,9 @@ public static class MessagingExtensions
         where THandler : class, IIntegrationEventHandler<TEvent>
     {
         services.TryAddScoped<THandler>();
+        string name = IntegrationEventName.Of(typeof(TEvent));
         return services.AddSingleton(new IntegrationEventSubscription(
-            IntegrationEventName.Of(typeof(TEvent)),
+            name,
             typeof(TEvent),
             (provider, integrationEvent, ct) =>
                 provider.GetRequiredService<THandler>().HandleAsync((TEvent)integrationEvent, ct)));

@@ -10,6 +10,6 @@ public sealed class GetOrderHandler(IOrderRepository orders)
         Order? order = await orders.FindAsync(id, ct);
         return order is null
             ? OrderErrors.NotFound(id)
-            : new OrderResponse(order.Id, order.CustomerName, order.Status.ToString(), order.CreatedAt);
+            : new OrderResponse(order.Id, order.CustomerName, order.Status, order.CreatedAt);
     }
 }

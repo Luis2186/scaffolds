@@ -16,7 +16,7 @@ public sealed class ValidationFilter<TRequest> : IEndpointFilter
         // and the arguments may be missing.
         if (context.HttpContext.Response.StatusCode == StatusCodes.Status400BadRequest)
         {
-            return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest);
+            return ResultExtensions.UnreadableRequest();
         }
 
         TRequest request = context.Arguments.OfType<TRequest>().Single();

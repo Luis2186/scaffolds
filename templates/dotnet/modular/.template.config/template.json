@@ -103,6 +103,18 @@
     {
       "source": "../_shared/unit-tests/",
       "target": "./tests/App.Template.UnitTests/"
+    },
+    {
+      "source": "../_shared/analyzers/",
+      "target": "./src/App.Template.Analyzers/"
+    },
+    {
+      "source": "../_shared/analyzer-tests/",
+      "target": "./tests/App.Template.AnalyzerTests/"
+    },
+    {
+      "source": "../_shared/architecture-tests/",
+      "target": "./tests/App.Template.ArchitectureTests/"
     }
   ],
   "symbols": {

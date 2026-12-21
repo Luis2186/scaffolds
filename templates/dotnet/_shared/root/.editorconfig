@@ -112,6 +112,9 @@ dotnet_diagnostic.CA1822.severity = warning  # member can be static
 dotnet_diagnostic.CA2016.severity = error    # CancellationToken not forwarded
 dotnet_diagnostic.CA1848.severity = none     # LoggerMessage source-gen — opt-in per case
 
+# A banned symbol (see BannedSymbols.txt) is an error, not a warning
+dotnet_diagnostic.RS0030.severity = error
+
 # Sonar specific (top picks)
 dotnet_diagnostic.S1135.severity = suggestion   # TODOs (tracked, not build-breaking)
 dotnet_diagnostic.S125.severity = error      # commented-out code

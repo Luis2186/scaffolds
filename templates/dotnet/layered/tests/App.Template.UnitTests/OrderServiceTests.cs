@@ -36,7 +36,7 @@ public sealed class OrderServiceTests
 
         result.Error.Should().Be(OrderErrors.AlreadyShipped);
         order.Status.Should().Be(OrderStatus.Shipped);
-        await _orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _orders.DidNotReceive().SaveChangesAsync(Ct);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class OrderServiceTests
         Result result = await _service.ShipAsync(order.Id, Ct);
 
         result.Error.Should().Be(OrderErrors.AlreadyCancelled);
-        await _orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _orders.DidNotReceive().SaveChangesAsync(Ct);
     }
 
     private Order GivenOrder(OrderStatus status)

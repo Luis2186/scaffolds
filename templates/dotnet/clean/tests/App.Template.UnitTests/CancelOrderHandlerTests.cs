@@ -31,7 +31,7 @@ public sealed class CancelOrderHandlerTests
         Result result = await new CancelOrderHandler(_orders).HandleAsync(order.Id, Ct);
 
         result.Error.Should().Be(OrderErrors.AlreadyShipped);
-        await _orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _orders.DidNotReceive().SaveChangesAsync(Ct);
     }
 
     private Order GivenOrder()

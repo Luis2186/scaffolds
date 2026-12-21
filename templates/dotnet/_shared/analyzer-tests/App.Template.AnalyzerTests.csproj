@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Also a normal reference, because the tests run the analyzers on snippets. -->
+    <ProjectReference Include="../../src/App.Template.Analyzers/App.Template.Analyzers.csproj" />
+  </ItemGroup>
+</Project>

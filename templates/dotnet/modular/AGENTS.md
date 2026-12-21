@@ -40,7 +40,7 @@ If a module needs data from another right now, put an interface in the owner's `
 
 ## Add a feature
 
-Same as a vertical slice: a folder in `Features/<Entities>/<Feature>/` with its handler and endpoint. Both are discovered automatically. Keep the classes `internal`.
+Same as a vertical slice: a folder in `Features/<Feature>/` with its handler and endpoint. Both are discovered automatically. Keep the classes `internal`.
 
 ## Add a module
 
@@ -54,7 +54,9 @@ Same as a vertical slice: a folder in `Features/<Entities>/<Feature>/` with its 
 
 - A module knows other modules only through `.Contracts`. `ModuleTests` checks it.
 - A module exposes only its `IModule` class. `ModuleTests` checks it.
-- Every integration event has a unique name. `ModuleTests` checks it.
+- Every integration event has a unique name, written as `<module>.<what-happened>` in lowercase with hyphens. `ModuleTests` checks it.
+- A module has one public `<Name>Module`, its `DbContext` inherits `ModuleDbContext` (or `OutboxDbContext`), and a feature is `Features/<Feature>/` with its `<Feature>Handler` and `<Feature>Endpoint`. `ModuleTests` checks it.
+- `.Contracts` and `SharedKernel` never know a module, and `Api` has no features. `ModuleTests` checks it.
 - Never read or write another module's schema, not even with SQL.
 
 ## Extra skills
