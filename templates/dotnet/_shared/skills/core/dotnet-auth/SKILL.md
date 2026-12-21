@@ -3,7 +3,7 @@ name: dotnet-auth
 description: "Trigger: authentication, authorization, JWT, OIDC, refresh token, token revocation, RBAC, ABAC, authorization policy, claims. Generic .NET auth patterns: JWT validation, refresh-with-rotation, revocation store, policy-based authorization."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.0"
 ---
 

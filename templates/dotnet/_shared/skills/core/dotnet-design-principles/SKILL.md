@@ -3,7 +3,7 @@ name: dotnet-design-principles
 description: "Trigger: SOLID, DRY, KISS, YAGNI, design principles, code review, refactor, over-engineering, duplication. Applied .NET design principles for code review judgment."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.1"
 ---
 

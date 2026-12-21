@@ -61,13 +61,13 @@ Tax without value. Delete.
 Code with good names already says what it does. Comments describe WHY (a non-obvious choice, a hidden constraint, a workaround).
 
 ### ❌ TODOs without a tracker reference
-`// TODO: improve` rots. `// TODO(NEXUS-123): handle locale case` is actionable.
+`// TODO: improve` rots. `// TODO(PROJ-123): handle locale case` is actionable.
 
 ### ❌ Commented-out code
 Git remembers. Delete.
 
 ### ❌ Comments referencing the current PR / task
-`// Fixes ticket NEXUS-42 — Q3 2026 deployment` ages instantly. The PR description is the right home.
+`// Fixes ticket PROJ-42 — Q3 2026 deployment` ages instantly. The PR description is the right home.
 
 ### ❌ Banner comments dividing sections
 ```csharp

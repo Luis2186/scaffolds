@@ -23,7 +23,7 @@ You implement it as an **open generic** (`MyBehavior<TMessage, TResponse>`). Med
 - Pure cross-cutting that every module reuses: `{RootNamespace}.SharedKernel.Application.Behaviors/`.
 - Module-specific cross-cutting (rare): `{RootNamespace}.Modules.{Module}.Application/Behaviors/`.
 
-For NexusApi, ValidationBehavior and LoggingBehavior live in SharedKernel.
+In this project, ValidationBehavior and LoggingBehavior live in SharedKernel.
 
 ## Registration
 

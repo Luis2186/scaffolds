@@ -3,7 +3,7 @@ name: vsa-architecture
 description: "Trigger: .NET solution, module, project structure, vertical slices, EF migrations, architecture tests, NetArchTest, module boundaries. Modular Monolith + Vertical Slice Architecture conventions for .NET."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.0"
 ---
 

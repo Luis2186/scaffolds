@@ -122,7 +122,7 @@ public abstract class IntegrationTestBase : IAsyncLifetime
 //                                              (DataSource = $"//{host}:{port}/XEPDB1")
 //
 //   DbAdapter.Postgres                      →  DbAdapter.Oracle
-//   SchemasToInclude = ["public"]           →  SchemasToInclude = ["NEXUS"] (or your schema)
+//   SchemasToInclude = ["public"]           →  SchemasToInclude = ["app"] (or your schema)
 //
 //   UseNpgsql(...)                          →  UseOracle(..., oracle =>
 //                                                  oracle.UseOracleSQLCompatibility(

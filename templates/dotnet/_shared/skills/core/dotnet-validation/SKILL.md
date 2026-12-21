@@ -3,7 +3,7 @@ name: dotnet-validation
 description: "Trigger: FluentValidation, validator, AbstractValidator, RuleFor, RuleForEach, MustAsync, ValidateOptions, IValidator, validation rules. FluentValidation 12.x + IValidateOptions patterns for .NET."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.1"
 ---
 

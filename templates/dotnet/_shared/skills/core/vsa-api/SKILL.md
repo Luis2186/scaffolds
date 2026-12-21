@@ -3,7 +3,7 @@ name: vsa-api
 description: "Trigger: API endpoint, minimal API, IApiEndpoint, controller, Problem Details, API versioning, OpenAPI, Scalar, health checks. Minimal API OR Controller endpoints + shared cross-cutting conventions for ASP.NET Core."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "2.0"
 ---
 

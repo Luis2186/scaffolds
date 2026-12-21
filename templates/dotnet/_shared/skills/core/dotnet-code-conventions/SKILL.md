@@ -3,7 +3,7 @@ name: dotnet-code-conventions
 description: "Trigger: code style, naming, method length, comments, async, null handling, file organization, code review, analyzers, pattern matching. .NET line-level coding conventions."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.1"
 ---
 

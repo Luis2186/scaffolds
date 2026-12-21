@@ -257,4 +257,4 @@ The .NET 10 built-in (`builder.Services.AddValidation()`) is great for Minimal A
 - Confused logs (built-in logs the failure, behavior logs another).
 - DataAnnotations attributes on the Request DTO duplicate FluentValidation rules.
 
-Pick ONE. For NexusApi (Controllers + Mediator + VSA), it's FluentValidation 12.x. The built-in is ONLY for Minimal API projects.
+Pick ONE. For a project with Controllers + Mediator + VSA, it's FluentValidation 12.x. The built-in is ONLY for Minimal API projects.

@@ -3,7 +3,7 @@ name: dotnet-testing
 description: "Trigger: unit test, integration test, functional test, xUnit, AwesomeAssertions, NSubstitute, Testcontainers, WebApplicationFactory, slow test suite. .NET testing conventions."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "2.0"
 ---
 

@@ -3,7 +3,7 @@ name: vsa-cqrs
 description: "Trigger: CQRS, Command, Query, Handler, Mediator, ISender, Result, pipeline behavior. Mediator (martinothamar) v3 + Result<T> + pipeline behaviors for Vertical Slice Architecture."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.0"
 ---
 

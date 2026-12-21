@@ -3,7 +3,7 @@ name: dotnet-ef
 description: "Trigger: EF Core, DbContext, AsNoTracking, migration, SaveChanges, interceptor, bulk update, named query filter, OwnsOne, view, isolation, concurrency. Provider-agnostic EF Core patterns for writes and selective reads."
 license: MIT
 metadata:
-  author: nexus
+  author: scaffolds
   version: "1.1"
 ---
 
