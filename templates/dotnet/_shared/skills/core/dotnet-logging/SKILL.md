@@ -243,7 +243,7 @@ internal sealed class LoggingCommandHandler<TCommand, TResponse>(
 }
 ```
 
-`IDiagnosticContext` collects only inside `UseSerilogRequestLogging`. A command run by a job or a consumer reaches its line through that job's own fields (references/canonical-log-line.md).
+`IDiagnosticContext` collects only inside `UseSerilogRequestLogging`: outside a request, `Set` records nothing. So the job or consumer that sends a command puts the returned `Result` on its own canonical line, and a failure is never lost (references/canonical-log-line.md).
 
 ---
 

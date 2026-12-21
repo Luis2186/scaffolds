@@ -120,7 +120,7 @@ public sealed class OrdersApiTests(ApiFactory factory)
 
         await _client.GetAsync(uri, Ct);
 
-        IReadOnlyDictionary<string, object?> line = await factory.Logs.RequestLineAsync(uri.OriginalString, Ct);
+        IReadOnlyDictionary<string, object?> line = (await factory.Logs.RequestLinesAsync(uri.OriginalString, Ct)).Should().ContainSingle().Subject;
         line.Should().Contain("StatusCode", 404);
         line.Should().Contain("ErrorCode", "Orders.NotFound");
         line.Should().Contain("Endpoint", "api/v{version:apiVersion}/orders/{id:guid}");

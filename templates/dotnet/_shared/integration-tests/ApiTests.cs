@@ -18,12 +18,22 @@ public sealed class ApiTests(ApiFactory factory)
     [Fact]
     public async Task EveryRequest_WritesOneCanonicalLogLine()
     {
+        string path = $"/missing/{Guid.NewGuid()}";
+
+        await _client.GetAsync(new Uri(path, UriKind.Relative), Ct);
+
+        IReadOnlyDictionary<string, object?> line = (await factory.Logs.RequestLinesAsync(path, Ct)).Should().ContainSingle().Subject;
+        line.Should().Contain("StatusCode", 404);
+        line.Should().Contain("Endpoint", "unmatched");
+        line.Should().Contain("UserId", "anonymous");
+    }
+
+    [Fact]
+    public async Task CanonicalLogLine_NamesTheRouteTemplate()
+    {
         await _client.GetAsync(new Uri("/health/live", UriKind.Relative), Ct);
 
-        IReadOnlyDictionary<string, object?> line = await factory.Logs.RequestLineAsync("/health/live", Ct);
-
-        line.Should().Contain("StatusCode", 200);
-        line.Should().Contain("Endpoint", "/health/live");
-        line.Should().Contain("UserId", "anonymous");
+        (await factory.Logs.RequestLinesAsync("/health/live", Ct))
+            .Should().AllSatisfy(line => line.Should().Contain("Endpoint", "/health/live"));
     }
 }

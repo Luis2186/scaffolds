@@ -134,7 +134,8 @@ internal sealed class LoggingBehavior<TMessage, TResponse>(
 
 Notes:
 - Adds fields to the request's canonical log line instead of writing lines of its own: one event per request (see `dotnet-logging`, Canonical Log Line).
-- `IDiagnosticContext` comes from Serilog and collects only inside `UseSerilogRequestLogging`. A job or consumer writes its own canonical line.
+- `IDiagnosticContext` comes from Serilog and collects only inside `UseSerilogRequestLogging`: outside a request, `Set` records nothing. The job or consumer that sends the message puts the returned `Result` on its own canonical line, so a failure is never lost.
+- The level of the line follows the rule in `dotnet-logging` (references/canonical-log-line.md): a refused request is found by `StatusCode` and `ErrorCode`, not by level.
 - Exceptions reach the request line at `Error` level through the global handler.
 - **Don't log the message payload** — it may contain PII or secrets. Log the type name.
 

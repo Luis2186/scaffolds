@@ -16,10 +16,12 @@ Every canonical line of a project has the same base fields, with the same names:
 |---|---|---|
 | `RequestMethod`, `RequestPath`, `StatusCode`, `Elapsed` | `UseSerilogRequestLogging` | `POST`, `/orders`, `201`, `48.3` |
 | `TraceId`, `SpanId` | Serilog with ASP.NET Core activity | links the line to its trace |
-| `Endpoint` | route template, set in `EnrichDiagnosticContext` | `/orders/{id}` |
+| `Endpoint` | route template, set in `EnrichDiagnosticContext` | `api/v{version:apiVersion}/orders/{id:guid}` |
 | `UserId` | authenticated user, or `anonymous` | `usr_123` |
-| `Command` | logging decorator | `CreateOrder` |
-| `ErrorCode` | logging decorator, only on failure | `Order.NotFound` |
+| `Command` | logging decorator, when the project uses Mediator | `CreateOrder` |
+| `ErrorCode` | the `code` of the problem the request answered with, only on failure | `Orders.NotFound` |
+
+`ErrorCode` can have two writers: the code that turns an `Error` into a problem response, and a logging decorator. Both write the same `Error.Code`, and the last write wins.
 
 Modules add their own fields, such as `ItemCount`, a database query count or a cache hit. Add them to the list in the project's conventions before using them: a renamed field breaks every saved query.
 
@@ -29,11 +31,11 @@ Modules add their own fields, such as `ItemCount`, a database query count or a c
 - Writing the line must never fail the unit of work. Serilog sinks do not throw into the caller; keep it that way, and never compute a field with code that can throw.
 - Group by bounded values: route templates, command names, error codes, status codes. Ids and free text are fine as fields to filter by, never as fields to group by.
 - No PII, tokens or secrets in any field. The same rules as every other log line apply.
-- Level: `Information` on success, `Warning` for an expected failure, `Error` for an exception or a 5xx. Serilog's default level is `Error` for an exception or a status above 499, `Information` otherwise.
+- Level: keep Serilog's default for HTTP, `Error` for an exception or a status above 499 and `Information` otherwise. A refused request is not a problem of the service: find refusals by `StatusCode` and `ErrorCode`, not by level. Outside HTTP, `Error` for an exception, `Warning` for a failed `Result`, `Information` otherwise.
 
 ## Jobs and message consumers
 
-Outside HTTP, no middleware writes the line. Write it yourself around the unit of work:
+Outside HTTP, no middleware writes the line, and `IDiagnosticContext.Set` records nothing. Write the line yourself around the unit of work, with the outcome of its `Result` as well as its exceptions:
 
 ```csharp
 internal sealed class InvoiceRunJob(ILogger<InvoiceRunJob> logger, IInvoiceRun run)
@@ -42,25 +44,36 @@ internal sealed class InvoiceRunJob(ILogger<InvoiceRunJob> logger, IInvoiceRun r
     {
         var fields = new Dictionary<string, object?> { ["Job"] = nameof(InvoiceRunJob) };
         var started = Stopwatch.GetTimestamp();
-        Exception? failure = null;
+        var level = LogLevel.Information;
+        Exception? exception = null;
 
         try
         {
-            fields["InvoiceCount"] = await run.ExecuteAsync(ct);
+            Result<int> result = await run.ExecuteAsync(ct);
+            if (result.IsSuccess)
+            {
+                fields["InvoiceCount"] = result.Value;
+            }
+            else
+            {
+                fields["ErrorCode"] = result.Error.Code;
+                level = LogLevel.Warning;
+            }
         }
-        catch (Exception exception)
+        catch (Exception thrown)
         {
-            failure = exception;
+            exception = thrown;
+            level = LogLevel.Error;
             throw;
         }
         finally
         {
-            fields["Outcome"] = failure is null ? "succeeded" : "failed";
+            fields["Outcome"] = level == LogLevel.Information ? "succeeded" : "failed";
             using (logger.BeginScope(fields))
             {
                 logger.Log(
-                    failure is null ? LogLevel.Information : LogLevel.Error,
-                    failure,
+                    level,
+                    exception,
                     "Job {Job} finished {Outcome} in {Elapsed:0.0} ms",
                     fields["Job"], fields["Outcome"], Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             }

@@ -3,7 +3,7 @@ using Asp.Versioning.Builder;
 using HttpNamespace;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -22,7 +22,10 @@ internal static class HostingExtensions
             // Each host owns its logger. With the static logger, stopping one host, such as a second one in a test, silences every other.
             preserveStaticLogger: true);
 
-        builder.Services.AddProblemDetails();
+        // Every problem response goes through this service: those of the endpoints (ToProblem), of the exception
+        // handlers and of a typed union such as Results<Ok, ProblemHttpResult>. So this one place puts its code on the log line.
+        builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+            AddErrorCodeToLogLine(context.HttpContext, context.ProblemDetails));
         builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
         builder.Services.AddApiVersioning();
         builder.Services.AddOpenApi();
@@ -69,20 +72,15 @@ internal static class HostingExtensions
 
         app.MapGroup("api/v{version:apiVersion}")
             .WithApiVersionSet(versions)
-            .AddEndpointFilter(AddErrorCodeToLogLine)
             .MapApiEndpoints();
     }
 
     /// <summary>Puts the code of a refused request on its canonical log line.</summary>
-    private static async ValueTask<object?> AddErrorCodeToLogLine(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    private static void AddErrorCodeToLogLine(HttpContext http, ProblemDetails problem)
     {
-        object? result = await next(context);
-
-        if (result is ProblemHttpResult problem && problem.ProblemDetails.Extensions.TryGetValue("code", out object? code))
+        if (problem.Extensions.TryGetValue("code", out object? code))
         {
-            context.HttpContext.RequestServices.GetRequiredService<IDiagnosticContext>().Set("ErrorCode", code);
+            http.RequestServices.GetRequiredService<IDiagnosticContext>().Set("ErrorCode", code);
         }
-
-        return result;
     }
 }
