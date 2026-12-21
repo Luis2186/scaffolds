@@ -129,8 +129,9 @@ async function main() {
       throw new UserError(`Write 'scaffolds skills <template>', for example 'scaffolds skills ${templates[0].name}'.`);
     }
     const template = findTemplate(positionals[1], templates);
-    const folder = installSkills(template, values.name);
-    return console.log(`Done. The skills are in ${folder}, the hooks in .claude/hooks and .claude/settings.json. Review the changes with 'git status' and 'git diff'.`);
+    const installed = installSkills(template, values.name);
+    const hooks = installed.hooks ? `, the hooks in ${installed.hooks} and ${installed.settings}` : '';
+    return console.log(`Done. The skills are in ${installed.skills}${hooks}. Review the changes with 'git status' and 'git diff'.`);
   }
   if (values.name) throw new UserError(`--name is only for 'scaffolds skills'.\n\n${usage(templates)}`);
   if (positionals.length > 2) throw new UserError(usage(templates));

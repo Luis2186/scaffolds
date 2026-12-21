@@ -31,17 +31,18 @@ if [ -f package.json ]; then
   runner="npm run"
   [ -f yarn.lock ] && runner="yarn run"
   [ -f pnpm-lock.yaml ] && runner="pnpm run"
+  scripts="$(node -e 'const s = JSON.parse(require("fs").readFileSync("package.json", "utf8")).scripts ?? {};
+    console.log(["lint", "typecheck", "test"].filter((name) => typeof s[name] === "string").join(" "))' 2>/dev/null)"
   checks=""
-  for script in lint typecheck test; do
-    grep -qE "\"$script\"[[:space:]]*:" package.json && checks="${checks:+$checks && }$runner $script"
-  done
+  for script in $scripts; do checks="${checks:+$checks && }$runner $script"; done
   [ -n "$checks" ] || exit 0
 elif [ -f scripts/run-tests.sh ]; then
   checks="bash scripts/run-tests.sh"
-elif compgen -G "*.slnx" >/dev/null || compgen -G "*.sln" >/dev/null; then
-  checks="dotnet test"
 else
-  exit 0
+  # dotnet test needs to know which solution: with none, or several, there is nothing certain to run.
+  mapfile -t solutions < <(compgen -G "*.sln"; compgen -G "*.slnx")
+  [ "${#solutions[@]}" = 1 ] || exit 0
+  checks="dotnet test \"${solutions[0]}\""
 fi
 
 if output="$(bash -c "$checks" 2>&1)"; then

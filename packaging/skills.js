@@ -20,6 +20,7 @@ export function installSkills(template, givenName) {
   technology.checkTools();
 
   const work = mkdtempSync(join(tmpdir(), 'scaffolds-skills-'));
+  let settings;
   try {
     const source = join(work, 'project');
     try {
@@ -36,7 +37,7 @@ export function installSkills(template, givenName) {
       ...skills.map((skill) => `${technology.skillsFolder}/${skill}`),
       ...hooks.map((hook) => `${hooksFolder}/${hook}`),
     ].filter((path) => existsSync(join(source, path)));
-    const settings = hooks.length > 0 ? mergeSettings(join(source, settingsFile), hooks) : undefined;
+    settings = hooks.length > 0 ? mergeSettings(join(source, settingsFile), hooks) : undefined;
     checkCommitted(settings ? [...paths, settingsFile] : paths);
     for (const path of paths) {
       // A skill is replaced as a whole, so that files removed from it go away too.
@@ -51,11 +52,12 @@ export function installSkills(template, givenName) {
   } finally {
     remove(work);
   }
-  return technology.skillsFolder;
+  return { skills: technology.skillsFolder, hooks: settings ? hooksFolder : undefined, settings: settings ? settingsFile : undefined };
 }
 
-// The settings of the project with the hooks of the template. Its other settings and its own hooks stay; an entry
-// that runs one of the template's hook scripts is replaced, so that running the command again adds nothing twice.
+// The settings of the project with the hooks of the template. Its other settings and its own hooks stay. A hook that
+// runs one of the template's scripts (.claude/hooks/<script> followed by a quote, a space or the end) is replaced,
+// so that running the command again adds nothing twice; the other hooks of its entry stay.
 function mergeSettings(templateFile, hooks) {
   const template = JSON.parse(readFileSync(templateFile, 'utf8'));
   let project = {};
@@ -66,11 +68,23 @@ function mergeSettings(templateFile, hooks) {
       throw new UserError(`${settingsFile} is not valid JSON, so nothing was changed. Fix it and run the command again.`);
     }
   }
-  const runsTemplateHook = (entry) =>
-    (entry.hooks ?? []).some((hook) => hooks.some((script) => String(hook.command ?? '').includes(`${hooksFolder}/${script}`)));
+  const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+  const shapeError = new UserError(`${settingsFile} does not have the shape of Claude Code settings, so nothing was changed.`);
+  if (!isObject(project) || (project.hooks !== undefined && !isObject(project.hooks))) throw shapeError;
+  const runsTemplateScript = (hook) =>
+    hooks.some((script) => {
+      const command = String(hook?.command ?? '');
+      const at = command.indexOf(`${hooksFolder}/${script}`);
+      const next = command.charAt(at + hooksFolder.length + script.length + 1);
+      return at >= 0 && (next === '' || next === '"' || next === "'" || /\s/.test(next));
+    });
   const merged = { ...project.hooks };
   for (const [event, entries] of Object.entries(template.hooks)) {
-    const own = (merged[event] ?? []).filter((entry) => !runsTemplateHook(entry));
+    const existing = merged[event] ?? [];
+    if (!Array.isArray(existing) || !existing.every(isObject)) throw shapeError;
+    const own = existing
+      .map((entry) => (Array.isArray(entry.hooks) ? { ...entry, hooks: entry.hooks.filter((hook) => !runsTemplateScript(hook)) } : entry))
+      .filter((entry) => !Array.isArray(entry.hooks) || entry.hooks.length > 0);
     merged[event] = [...own, ...entries];
   }
   return { ...project, hooks: merged };

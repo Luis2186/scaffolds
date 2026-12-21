@@ -138,6 +138,8 @@ check_skills() (
     const fs = require("fs"), file = ".claude/settings.json", settings = JSON.parse(fs.readFileSync(file, "utf8"));
     settings.permissions = { allow: ["Bash(ls)"] };
     settings.hooks.PreToolUse.unshift({ matcher: "Read", hooks: [{ type: "command", command: "bash .claude/hooks/team.sh" }] });
+    // A team hook next to a template hook in one entry, and one whose name starts like a template hook.
+    settings.hooks.PostToolUse[0].hooks.push({ type: "command", command: "bash .claude/hooks/after-edit.sh.bak" });
     fs.writeFileSync(file, JSON.stringify(settings));' || exit 1
   commit old .claude AGENTS.md || exit 1 # Unrelated.cs stays uncommitted
   scaffolds skills dotnet-vsa || exit 1
@@ -147,7 +149,7 @@ check_skills() (
     const fs = require("fs"), read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
     const [template, project] = [read(process.argv[1]), read(".claude/settings.json")];
     const commands = (settings) => Object.values(settings.hooks).flat().flatMap((entry) => entry.hooks.map((hook) => hook.command));
-    const ours = commands(project), expected = [...commands(template), "bash .claude/hooks/team.sh"].sort();
+    const ours = commands(project), expected = [...commands(template), "bash .claude/hooks/team.sh", "bash .claude/hooks/after-edit.sh.bak"].sort();
     if (JSON.stringify(ours.sort()) !== JSON.stringify(expected)) throw new Error(`Hooks: ${ours.join(", ")}`);
     if (project.permissions?.allow?.[0] !== "Bash(ls)") throw new Error("The permissions of the team were lost");' \
     "$expected/.claude/settings.json" || exit 1
@@ -173,6 +175,8 @@ check_skills() (
   cp .claude/settings.json "$work/settings.json" && echo "{" >.claude/settings.json && commit broken .claude || exit 1
   refuses "not valid JSON" scaffolds skills dotnet-vsa || exit 1
   [ "$(cat .claude/settings.json)" = "{" ] || { echo "Settings that are not JSON were overwritten"; exit 1; }
+  echo '{ "hooks": { "Stop": {} } }' >.claude/settings.json && commit odd .claude || exit 1
+  refuses "shape of Claude Code settings" scaffolds skills dotnet-vsa || exit 1
   cp "$work/settings.json" .claude/settings.json && commit fixed .claude || exit 1
   # The name comes from --name when there is no single solution file, and the options are checked.
   rm Skills.App.slnx
