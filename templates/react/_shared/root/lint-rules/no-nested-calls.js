@@ -37,7 +37,6 @@ function unwrap(node) {
   }
 }
 
-/** @type {import("eslint").Rule.RuleModule} */
 export default {
   meta: {
     type: "suggestion",

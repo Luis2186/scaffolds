@@ -34,8 +34,8 @@ Adding or changing a feature touches one folder. A screen does not need search e
 
 ## Rules
 
-- A feature never imports another feature. When two need the same code, move it to `src/shared`. ESLint checks it (`project/feature-boundaries`, in `eslint-rules/`).
-- `src/shared` never imports a feature or `src/app`. ESLint checks it.
+- A feature never imports another feature. When two need the same code, move it to `src/shared`. oxlint checks it (`project/feature-boundaries`, in `lint-rules/`).
+- `src/shared` never imports a feature or `src/app`. oxlint checks it.
 - Repeat twice before sharing. Move code to `src/shared` when it is truly general, not because it looks similar.
 - Environment variables start with `VITE_`, are public in the browser, and never hold a secret.
 
