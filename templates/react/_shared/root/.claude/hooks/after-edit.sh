@@ -26,8 +26,10 @@ case "$path" in
     done
     project="$(compgen -G "$folder/*.csproj" | head -n 1)"
     if ! output="$(dotnet build "$project" --nologo -v quiet -clp:NoSummary 2>&1)"; then
-      block "The build of ${project##*/} failed after editing $path. Fix it now:" \
-        "$(printf '%s\n' "$output" | grep -E ' error ' | sort -u | head -n 30)"
+      # The compiler errors, or the end of the output when the build failed for another reason.
+      errors="$(printf '%s\n' "$output" | grep -E ' error ' | sort -u | head -n 30)"
+      [ -n "$errors" ] || errors="$(printf '%s\n' "$output" | tail -n 30)"
+      block "The build of ${project##*/} failed after editing $path. Fix it now:" "$errors"
     fi
     ;;
 esac

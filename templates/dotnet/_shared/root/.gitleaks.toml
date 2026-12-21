@@ -1,4 +1,5 @@
-# The secret scan of .github/workflows/secrets.yml uses the default rules of gitleaks.
+# The secret scan of .github/workflows/secrets.yml uses the default rules of gitleaks. A pull request is scanned
+# with the copy of this file on its base branch, so a change here applies from the next pull request.
 # Allow a file here only when it shows a fake secret on purpose, and say why.
 [extend]
 useDefault = true

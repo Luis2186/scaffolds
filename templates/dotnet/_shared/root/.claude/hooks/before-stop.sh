@@ -15,7 +15,7 @@ printf '%s\n' "$changes" | grep -qE '\.(cs|csproj|props|slnx|ts|tsx|js|mjs|cjs|j
 state="$({
   printf '%s\n' "$changes"
   git diff HEAD
-  git ls-files --others --exclude-standard | while IFS= read -r file; do git hash-object "$file"; done
+  git ls-files -z --others --exclude-standard | while IFS= read -r -d '' file; do git hash-object -- "$file"; done
 } | git hash-object --stdin)"
 git_dir="$(git rev-parse --git-dir)"
 [ "$(cat "$git_dir/claude-checks-passed" 2>/dev/null)" = "$state" ] && exit 0
