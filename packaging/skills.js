@@ -1,9 +1,13 @@
-// Installs or updates the skills and the guides of a template in the project of the current folder.
+// Installs or updates the skills, the guides and the Claude Code hooks of a template in the project of the current
+// folder.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { remove, UserError } from './shared.js';
+
+const hooksFolder = '.claude/hooks';
+const settingsFile = '.claude/settings.json';
 
 export function installSkills(template, givenName) {
   const { technology } = template;
@@ -24,20 +28,52 @@ export function installSkills(template, givenName) {
       throw error instanceof UserError ? new UserError(`Nothing was changed. ${error.message}`) : error;
     }
     const skills = readdirSync(join(source, technology.skillsFolder));
+    const hooks = existsSync(join(source, hooksFolder)) ? readdirSync(join(source, hooksFolder)) : [];
     // Only what the template produced, so that nothing is deleted without a copy to put in its place.
-    const paths = [...technology.guides, ...skills.map((skill) => `${technology.skillsFolder}/${skill}`)].filter(
-      (path) => existsSync(join(source, path)),
-    );
-    checkCommitted(paths);
+    // Each hook is its own file, so that hooks of the team in the same folder stay.
+    const paths = [
+      ...technology.guides,
+      ...skills.map((skill) => `${technology.skillsFolder}/${skill}`),
+      ...hooks.map((hook) => `${hooksFolder}/${hook}`),
+    ].filter((path) => existsSync(join(source, path)));
+    const settings = hooks.length > 0 ? mergeSettings(join(source, settingsFile), hooks) : undefined;
+    checkCommitted(settings ? [...paths, settingsFile] : paths);
     for (const path of paths) {
       // A skill is replaced as a whole, so that files removed from it go away too.
       remove(path);
+      mkdirSync(dirname(path), { recursive: true });
       cpSync(join(source, path), path, { recursive: true });
+    }
+    if (settings) {
+      mkdirSync(dirname(settingsFile), { recursive: true });
+      writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}\n`);
     }
   } finally {
     remove(work);
   }
   return technology.skillsFolder;
+}
+
+// The settings of the project with the hooks of the template. Its other settings and its own hooks stay; an entry
+// that runs one of the template's hook scripts is replaced, so that running the command again adds nothing twice.
+function mergeSettings(templateFile, hooks) {
+  const template = JSON.parse(readFileSync(templateFile, 'utf8'));
+  let project = {};
+  if (existsSync(settingsFile)) {
+    try {
+      project = JSON.parse(readFileSync(settingsFile, 'utf8'));
+    } catch {
+      throw new UserError(`${settingsFile} is not valid JSON, so nothing was changed. Fix it and run the command again.`);
+    }
+  }
+  const runsTemplateHook = (entry) =>
+    (entry.hooks ?? []).some((hook) => hooks.some((script) => String(hook.command ?? '').includes(`${hooksFolder}/${script}`)));
+  const merged = { ...project.hooks };
+  for (const [event, entries] of Object.entries(template.hooks)) {
+    const own = (merged[event] ?? []).filter((entry) => !runsTemplateHook(entry));
+    merged[event] = [...own, ...entries];
+  }
+  return { ...project, hooks: merged };
 }
 
 function git(args) {

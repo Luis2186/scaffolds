@@ -26,10 +26,20 @@ if printf '%s' "$input" | grep -qE '"stop_hook_active"[[:space:]]*:[[:space:]]*t
   exit 0
 fi
 
+# The checks of the project: its lint, typecheck and test scripts, with its package manager; or its .NET tests.
 if [ -f package.json ]; then
-  checks="pnpm lint && pnpm typecheck && pnpm test"
-elif compgen -G "*.slnx" >/dev/null; then
+  runner="npm run"
+  [ -f yarn.lock ] && runner="yarn run"
+  [ -f pnpm-lock.yaml ] && runner="pnpm run"
+  checks=""
+  for script in lint typecheck test; do
+    grep -qE "\"$script\"[[:space:]]*:" package.json && checks="${checks:+$checks && }$runner $script"
+  done
+  [ -n "$checks" ] || exit 0
+elif [ -f scripts/run-tests.sh ]; then
   checks="bash scripts/run-tests.sh"
+elif compgen -G "*.slnx" >/dev/null || compgen -G "*.sln" >/dev/null; then
+  checks="dotnet test"
 else
   exit 0
 fi

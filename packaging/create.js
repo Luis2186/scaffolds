@@ -130,7 +130,7 @@ async function main() {
     }
     const template = findTemplate(positionals[1], templates);
     const folder = installSkills(template, values.name);
-    return console.log(`Done. The skills are in ${folder}. Review the changes with 'git status' and 'git diff'.`);
+    return console.log(`Done. The skills are in ${folder}, the hooks in .claude/hooks and .claude/settings.json. Review the changes with 'git status' and 'git diff'.`);
   }
   if (values.name) throw new UserError(`--name is only for 'scaffolds skills'.\n\n${usage(templates)}`);
   if (positionals.length > 2) throw new UserError(usage(templates));

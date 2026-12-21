@@ -104,11 +104,13 @@ expect 0 before-read "a file named like env" "$(read_file "$p/src/env.ts")"
 expect 0 after-edit "a file outside the project" "$(write "$work/elsewhere.ts" "x")"
 expect 0 after-edit "a file of no checked type" "$(write "$p/notes.md" "x")"
 
-# The tools the hook runs are fakes on the PATH, which pass or fail on demand.
-mkdir -p "$work/bin" "$p/src/Api/Things"
-printf '#!/usr/bin/env bash\necho "src/a.ts: 1:1 error  Unexpected any"\nexit "$(cat %s/tool)"\n' "$work" >"$work/bin/pnpm"
-printf '#!/usr/bin/env bash\necho "Thing.cs(1,1): error CS0103: The name does not exist"\nexit "$(cat %s/tool)"\n' "$work" >"$work/bin/dotnet"
-chmod +x "$work/bin/pnpm" "$work/bin/dotnet"
+# The tools the hooks run are fakes, which pass or fail on demand and write down how they were called.
+mkdir -p "$work/bin" "$p/src/Api/Things" "$p/node_modules/.bin"
+fake() { printf '#!/usr/bin/env bash\necho "$(basename "$0") $*" >>%s/calls\necho "%s"\nexit "$(cat %s/tool)"\n' "$work" "$2" "$work" >"$1"; chmod +x "$1"; }
+fake "$p/node_modules/.bin/eslint" "src/a.ts: 1:1 error  Unexpected any"
+fake "$work/bin/dotnet" "Thing.cs(1,1): error CS0103: The name does not exist"
+fake "$work/bin/pnpm" "lint failed"
+fake "$work/bin/npm" "lint failed"
 touch "$p/package.json" "$p/src/Api/Api.csproj"
 export PATH="$work/bin:$PATH"
 echo 1 >"$work/tool"
@@ -117,6 +119,9 @@ expect 2 after-edit "a C# file whose project does not build" "$(write "$p/src/Ap
 echo 0 >"$work/tool"
 expect 0 after-edit "a TypeScript file that ESLint accepts" "$(write "$p/src/a.ts" "x")"
 expect 0 after-edit "a C# file whose project builds" "$(write "$p/src/Api/Things/Thing.cs" "x")"
+rm -r "$p/node_modules"
+echo 1 >"$work/tool"
+expect 0 after-edit "a project that has not installed ESLint" "$(write "$p/src/a.ts" "x")"
 rm "$p/package.json" "$p/src/Api/Api.csproj"
 
 # The stop check runs scripts/run-tests.sh of a .NET project: here a fake that passes or fails on demand.
@@ -137,6 +142,35 @@ echo "class Order { int Id; }" >"$p/src/Order.cs"
 expect 0 before-stop "code changed and the tests pass" "$stop"
 echo 1 >"$work/result"
 expect 0 before-stop "the same state already passed" "$stop"
+
+# A project that did not come from a template: the checks it has, with its own tools.
+called() { grep -qxF "$1" "$work/calls" || { echo "FAIL expected the call: $1"; cat "$work/calls"; failed=1; }; }
+rm "$p/scripts/run-tests.sh"
+: >"$work/calls"
+echo "class Order { int Id; int Total; }" >"$p/src/Order.cs"
+expect 2 before-stop ".NET without scripts/run-tests.sh runs dotnet test" "$stop"
+called "dotnet test"
+rm "$p/App.slnx" && touch "$p/App.sln"
+echo 0 >"$work/tool" && : >"$work/calls"
+echo "class Order { int Id; int Total; int Tax; }" >"$p/src/Order.cs"
+expect 0 before-stop "a .sln solution" "$stop"
+called "dotnet test"
+rm "$p/App.sln"
+printf '{ "scripts": { "lint": "eslint .", "test": "vitest run" } }\n' >"$p/package.json"
+echo 1 >"$work/tool" && : >"$work/calls"
+expect 2 before-stop "npm runs the scripts the project has" "$stop"
+called "npm run lint"
+touch "$p/pnpm-lock.yaml"
+echo 0 >"$work/tool" && : >"$work/calls"
+echo "export const a = 1;" >"$p/src/a.ts"
+expect 0 before-stop "pnpm runs lint and test, and no typecheck it lacks" "$stop"
+called "pnpm run lint" && called "pnpm run test"
+! grep -q typecheck "$work/calls" || { echo "FAIL ran a typecheck script the project does not have"; failed=1; }
+printf '{ "scripts": { "dev": "vite" } }\n' >"$p/package.json"
+echo 1 >"$work/tool"
+echo "export const a = 2;" >"$p/src/a.ts"
+expect 0 before-stop "a project with none of the scripts" "$stop"
+
 rm -rf "$p/.git"
 expect 0 before-stop "a folder without Git" "$stop"
 

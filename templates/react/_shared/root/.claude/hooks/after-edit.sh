@@ -12,8 +12,9 @@ path="$(json_path file_path)"
 
 case "$path" in
   *.ts | *.tsx | *.js | *.mjs | *.cjs)
-    [ -f "$root/package.json" ] || exit 0
-    if ! output="$(cd "$root" && pnpm exec eslint --max-warnings 0 --no-warn-ignored "$path" 2>&1)"; then
+    # The ESLint the project installed, whatever its package manager. A project without it is not checked here.
+    [ -x "$root/node_modules/.bin/eslint" ] || exit 0
+    if ! output="$(cd "$root" && node_modules/.bin/eslint --max-warnings 0 --no-warn-ignored "$path" 2>&1)"; then
       block "ESLint found problems in $path. Fix them now:" "$(printf '%s\n' "$output" | tail -n 40)"
     fi
     ;;
