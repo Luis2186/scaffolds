@@ -1,6 +1,9 @@
 using App.Template.IntegrationTests;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog.Core;
 using Testcontainers.PostgreSql;
 
 [assembly: AssemblyFixture(typeof(ApiFactory))]
@@ -18,6 +21,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off")
         .Build();
 
+    /// <summary>Every log event the API writes.</summary>
+    public CapturedLogs Logs { get; } = new();
+
     public async ValueTask InitializeAsync() => await _postgres.StartAsync();
 
     public override async ValueTask DisposeAsync()
@@ -31,5 +37,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Development applies the migrations on startup.
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Default", _postgres.GetConnectionString());
+        builder.ConfigureTestServices(services => services.AddSingleton<ILogEventSink>(Logs));
     }
 }

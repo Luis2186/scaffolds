@@ -9,6 +9,7 @@ These rules are the same for every architecture. [AGENTS.md](../AGENTS.md) holds
 - **Error codes are part of the API contract.** Name them `<Entities>.<Reason>` and do not rename them.
 - **Input shape is checked by a validator**, through `.WithValidation<T>()`. Business rules are not validators.
 - **Pass the `CancellationToken`** to every async call.
+- **Each request writes one canonical log line** (skill `dotnet-logging`). Its fields are `RequestMethod`, `RequestPath`, `StatusCode`, `Elapsed`, `Endpoint` (the route template), `UserId` and, when refused, `ErrorCode`. Add fields with `IDiagnosticContext.Set`, list them here first, and never rename one.
 - **Read the time from `TimeProvider`**, never from `DateTime.UtcNow`.
 - **Entities that can be edited have a row version**, so two simultaneous changes give a 409 and not a lost update.
 - **Warnings are errors, and the answer is to fix them.** Do not make the build pass by hiding a finding: `NoWarn`, `#pragma warning disable`, `SuppressMessage`, a lower severity in `.editorconfig`, a skipped test or a weaker build setting.

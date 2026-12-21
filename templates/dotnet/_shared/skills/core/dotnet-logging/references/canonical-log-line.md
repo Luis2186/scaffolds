@@ -90,4 +90,6 @@ Other aggregators (Elasticsearch, Grafana Loki, CloudWatch) query the same field
 
 - Hot log storage is expensive. Keep canonical lines longer than ordinary lines, and archive old ones to cheap storage instead of deleting them.
 - 4xx responses are fast because they stop early. Exclude them when measuring latency.
+- With `AddSerilog(..., preserveStaticLogger: true)`, set `options.Logger` in `UseSerilogRequestLogging` to the host's `Serilog.ILogger`. Otherwise the middleware writes to the static logger, and the line is lost.
+- With the static logger (the default), stopping one host, such as a second `WebApplicationFactory` in a test, silences the others. Use `preserveStaticLogger: true` when one process runs several hosts.
 - A field added only in some branches of the code looks like missing data. Set a field the same way on every path, or leave it out.

@@ -113,6 +113,19 @@ public sealed class OrdersApiTests(ApiFactory factory)
         (await PostAsync(id, "cancel")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task FailedRequest_PutsItsErrorCodeOnTheCanonicalLogLine()
+    {
+        Uri uri = OrderUri(Guid.NewGuid());
+
+        await _client.GetAsync(uri, Ct);
+
+        IReadOnlyDictionary<string, object?> line = await factory.Logs.RequestLineAsync(uri.OriginalString, Ct);
+        line.Should().Contain("StatusCode", 404);
+        line.Should().Contain("ErrorCode", "Orders.NotFound");
+        line.Should().Contain("Endpoint", "api/v{version:apiVersion}/orders/{id:guid}");
+    }
+
     private async Task<Guid> CreateOrderAsync()
     {
         HttpResponseMessage response = await _client.PostAsJsonAsync("/api/v1/orders", new { customerName = "Ada" }, Ct);
