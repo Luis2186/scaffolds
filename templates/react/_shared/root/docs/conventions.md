@@ -54,6 +54,10 @@ The `release-versioning` skill guides all of this, and what to do when a check f
 
 Write it when the code is finished and **before merging, in the same pull request**. Update what the change made outdated, and nothing else: `README.md` to run it, `AGENTS.md` for the structure, this file for the rules, and `docs/decisions` for a choice that is hard to undo. Decisions are not rewritten: add another and mark the old one as replaced. The `docs-after-change` skill guides it.
 
+## Hooks
+
+`.claude/settings.json` runs the checks of this project for Claude Code at the right moment, and sends what fails back to the agent. Before writing a file it refuses secrets, hand edits to generated files (lockfiles, the EF model snapshot) and changes to a migration already on `main`. Before a command it refuses force pushes, `git reset --hard`, `rm -rf` outside the project and reading `.env`. After an edit it lints or builds what changed, and before finishing it runs the tests if code changed. The hooks hold no rules of their own: change a rule in its tool, not in a hook.
+
 ## Skills
 
 The skills in `.claude/skills` describe general practice. **When a skill and this project differ, this project wins.** [AGENTS.md](../AGENTS.md) says which skill to read for each task.

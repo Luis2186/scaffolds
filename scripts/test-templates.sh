@@ -39,6 +39,9 @@ check() {
   fi
 
   [ -f "$out/.gitignore" ] || { echo "error: the project has no .gitignore"; return 1; }
+  for file in .claude/settings.json .claude/hooks/before-edit.sh .gitleaks.toml .github/workflows/secrets.yml; do
+    [ -f "$out/$file" ] || { echo "error: the project has no $file"; return 1; }
+  done
   (cd "$out" && bash scripts/run-tests.sh) || return 1
   [ "$variant" = sample ] || return 0
 
@@ -63,7 +66,7 @@ check_react() {
   (cd "$work" && node "$repo/packaging/create.js" "$template" "$name") || return 1
   leftovers="$(grep -rn 'app-template' "$out" --exclude-dir=.claude)"
   [ -z "$leftovers" ] || { echo "LEFTOVER $leftovers"; return 1; }
-  for file in .gitignore .npmrc; do [ -f "$out/$file" ] || { echo "error: the project has no $file"; return 1; }; done
+  for file in .gitignore .npmrc .claude/settings.json .claude/hooks/before-edit.sh .gitleaks.toml .github/workflows/secrets.yml; do [ -f "$out/$file" ] || { echo "error: the project has no $file"; return 1; }; done
   for file in gitignore npmrc scaffold.json; do [ ! -e "$out/$file" ] || { echo "error: $file is in the project"; return 1; }; done
   cd "$out" || return 1
   pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm build || return 1
@@ -75,7 +78,9 @@ check_shared() {
   local file section='/^## Versions and GitHub/,/^## Documentation/p'
   for file in .github/ISSUE_TEMPLATE/bug.yml .github/ISSUE_TEMPLATE/feature.yml .github/pull_request_template.md \
     .github/workflows/pr-title.yml .github/workflows/release.yml docs/decisions/0000-template.md \
-    CLAUDE.md GEMINI.md .gitattributes scripts/setup-github.sh; do
+    CLAUDE.md GEMINI.md .gitattributes scripts/setup-github.sh \
+    .github/workflows/secrets.yml .gitleaks.toml .claude/settings.json templates/react/_shared/root/.claude/hooks/*.sh; do
+    file="${file#templates/react/_shared/root/}"
     cmp "templates/dotnet/_shared/root/$file" "templates/react/_shared/root/$file" || return 1
   done
   diff <(sed -n "$section" templates/dotnet/_shared/root/docs/conventions.md) \
@@ -84,6 +89,9 @@ check_shared() {
   [ "$(node -p 'new Set(process.argv.slice(1).map(f => require(f).devDependencies["@playwright/test"])).size' \
     "$repo"/templates/react/*/package.json)" = 1 ] || { echo "The React templates use different Playwright versions"; return 1; }
 }
+# The Claude Code hooks: each one refuses what it must and lets the rest through.
+bash scripts/test-hooks.sh || exit 1
+
 if check_shared >"$work/shared.log" 2>&1; then
   echo "PASS shared files"
 else

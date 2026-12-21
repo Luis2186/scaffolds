@@ -1,0 +1,8 @@
+# The secret scan of .github/workflows/secrets.yml uses the default rules of gitleaks.
+# Allow a file here only when it shows a fake secret on purpose, and say why.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A skill example of what not to do: the key in it is fake"
+paths = ['''^\.claude/skills/nextjs-architecture/assets/examples-wrong\.md$''']

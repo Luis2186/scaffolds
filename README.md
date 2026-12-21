@@ -91,6 +91,25 @@ If you are not sure, start with the simplest one that solves a problem you alrea
 
 Projects start clean: structure, cross-cutting pieces and tests, with no business code.
 
+## What every project checks by itself
+
+The rules of `docs/conventions.md` are checked by tools, not by memory. A project that breaks one does not build, lint or pass its tests, and its CI blocks the pull request.
+
+| Check | .NET | React |
+|---|---|---|
+| Architecture | Architecture tests per template | ESLint rule `project/feature-boundaries` |
+| A call is not an argument of another call | Analyzer `CONV001` | ESLint rule `project/no-nested-calls` |
+| Suppressions need a reason, no skipped tests | Analyzers `CONV004`-`CONV006`, build settings tests | ESLint rule `project/disable-reason`, restricted syntax |
+| Other conventions | Analyzers, banned APIs (`DateTime.UtcNow`), row version tests | Restricted APIs (`useMemo`), Tailwind theme values |
+| Secrets | gitleaks in CI | gitleaks in CI |
+
+Each project also brings Claude Code hooks in `.claude/settings.json`. They do not hold rules; they run the same tools at the right moment and send the errors back to the agent:
+
+- before writing a file: refuse secrets, hand edits to lockfiles and the EF model snapshot, and changes to a migration already on `main`;
+- before a command: refuse force pushes, `git reset --hard`, `rm -rf` outside the project and reading `.env`; before reading a file: refuse `.env`;
+- after editing a file: lint it (React) or build its project (.NET);
+- before finishing: if code changed, run lint, types and tests (React) or every test project (.NET).
+
 ## Which React template
 
 | Template | Choose it when | What it costs |
@@ -130,6 +149,7 @@ scripts/                          Test, pack, and install or refresh skills
 - `bash scripts/test-templates.sh` generates, builds and tests every template: the .NET ones clean and with the sample, the React ones with their lint, types, unit and end-to-end tests. It needs Docker, Node.js and pnpm. Run it after any change. To test only some, name them: `bash scripts/test-templates.sh vsa react-next`.
 - To try a change to a .NET template, install the folder: `dotnet new install ./templates/dotnet`. .NET then reads it directly. Remove it with `dotnet new uninstall ./templates/dotnet`.
 - To publish, merge the release pull request. It opens by itself after a `feat` or `fix`; press "Approve workflows to run" in it and wait for the checks. The release then gets one file per .NET template.
+- `bash scripts/test-hooks.sh` tests the Claude Code hooks, which are the same file in both technologies (`test-templates.sh` also runs it and checks the copies match).
 - `bash scripts/sync-skills.sh` refreshes the bundled skills from `~/.claude/skills`. Projects already created keep their copy.
 
 ### Add a template
