@@ -24,8 +24,11 @@ internal sealed class Order : AggregateRoot
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public static Order Create(string customerName, DateTimeOffset now) =>
-        new(Guid.CreateVersion7(now), customerName, OrderStatus.Pending, now);
+    public static Order Create(string customerName, DateTimeOffset now)
+    {
+        Guid id = Guid.CreateVersion7(now);
+        return new(id, customerName, OrderStatus.Pending, now);
+    }
 
     public Result Ship() => MoveTo(OrderStatus.Shipped);
 

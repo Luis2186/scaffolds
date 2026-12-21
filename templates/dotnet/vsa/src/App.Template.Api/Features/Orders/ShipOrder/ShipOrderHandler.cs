@@ -12,7 +12,7 @@ public sealed class ShipOrderHandler(AppDbContext db)
         Order? order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id, ct);
         if (order is null)
         {
-            return Result.Failure(OrderErrors.NotFound(id));
+            return OrderErrors.NotFound(id);
         }
 
         Result result = order.Ship();

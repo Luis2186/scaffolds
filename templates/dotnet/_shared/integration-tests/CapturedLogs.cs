@@ -18,7 +18,10 @@ public sealed class CapturedLogs : ILogEventSink
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> RequestLinesAsync(string requestPath, CancellationToken ct)
     {
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        TimeSpan limit = TimeSpan.FromSeconds(10);
+        timeout.CancelAfter(limit);
+
+        TimeSpan pause = TimeSpan.FromMilliseconds(20);
 
         while (true)
         {
@@ -30,11 +33,12 @@ public sealed class CapturedLogs : ILogEventSink
 
             try
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+                await Task.Delay(pause, timeout.Token);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                string written = string.Join(", ", _events.Where(IsRequestLine).Select(Path));
+                IEnumerable<string?> paths = _events.Where(IsRequestLine).Select(Path);
+                string written = string.Join(", ", paths);
                 throw new TimeoutException($"No canonical log line for {requestPath}. Lines written for: {written}");
             }
         }

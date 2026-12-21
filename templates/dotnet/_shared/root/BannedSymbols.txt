@@ -1,0 +1,10 @@
+# Symbols that the build refuses (Microsoft.CodeAnalysis.BannedApiAnalyzers, rule RS0030).
+# Format: <documentation ID>;<what to do instead>. The message is shown with the error.
+
+P:System.DateTime.Now;Read the time from TimeProvider: inject it and call GetUtcNow(), so tests control the clock
+P:System.DateTime.UtcNow;Read the time from TimeProvider: inject it and call GetUtcNow(), so tests control the clock
+P:System.DateTime.Today;Read the time from TimeProvider: inject it and call GetUtcNow(), so tests control the clock
+P:System.DateTimeOffset.Now;Read the time from TimeProvider: inject it and call GetUtcNow(), so tests control the clock
+P:System.DateTimeOffset.UtcNow;Read the time from TimeProvider: inject it and call GetUtcNow(), so tests control the clock
+M:System.Console.Write;Log through ILogger: console output has no level, no fields and no owner
+M:System.Console.WriteLine;Log through ILogger: console output has no level, no fields and no owner

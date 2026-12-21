@@ -17,8 +17,9 @@ internal sealed class NotifyOrderCancelledHandler(NotificationsDbContext db, Tim
         }
 
         DateTimeOffset now = clock.GetUtcNow();
+        Guid id = Guid.CreateVersion7(now);
         db.Notifications.Add(new Notification(
-            Guid.CreateVersion7(now),
+            id,
             integrationEvent.EventId,
             integrationEvent.OrderId,
             $"{integrationEvent.CustomerName}, your order was cancelled.",

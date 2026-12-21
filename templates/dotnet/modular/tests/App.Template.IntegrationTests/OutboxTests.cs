@@ -45,8 +45,9 @@ public sealed class OutboxTests(ApiFactory factory)
     [Fact]
     public async Task EventThatCannotBeDelivered_IsKeptForRetryAndDoesNotBlockOthers()
     {
-        OutboxMessage broken = new(
-            Guid.NewGuid(), IntegrationEventName.Of(typeof(OrderCancelledIntegrationEvent)), "[]", DateTimeOffset.UnixEpoch);
+        var id = Guid.NewGuid();
+        string name = IntegrationEventName.Of(typeof(OrderCancelledIntegrationEvent));
+        OutboxMessage broken = new(id, name, "[]", DateTimeOffset.UnixEpoch);
         await AddAsync(broken);
 
         await EventuallyAsync(() => QueryAsync(messages =>
@@ -72,7 +73,8 @@ public sealed class OutboxTests(ApiFactory factory)
     [Fact]
     public async Task EventWithoutHandler_IsKeptWithItsError()
     {
-        OutboxMessage unknown = new(Guid.NewGuid(), "orders.nobody-listens", "{}", DateTimeOffset.UnixEpoch);
+        var id = Guid.NewGuid();
+        OutboxMessage unknown = new(id, "orders.nobody-listens", "{}", DateTimeOffset.UnixEpoch);
         await AddAsync(unknown);
 
         await EventuallyAsync(() => QueryAsync(messages =>
@@ -88,7 +90,8 @@ public sealed class OutboxTests(ApiFactory factory)
     public async Task EventOutOfAttempts_IsReportedUntilSomeoneRetriesIt()
     {
         (await ReadinessAsync()).Should().Be("Healthy");
-        OutboxMessage failing = new(Guid.NewGuid(), "orders.any", "{}", DateTimeOffset.UnixEpoch);
+        var id = Guid.NewGuid();
+        OutboxMessage failing = new(id, "orders.any", "{}", DateTimeOffset.UnixEpoch);
         while (failing.Attempts < OutboxMessage.MaxAttempts - 1)
         {
             failing.MarkFailed("It has not worked yet", DateTimeOffset.UnixEpoch);
@@ -99,10 +102,11 @@ public sealed class OutboxTests(ApiFactory factory)
         await EventuallyAsync(async () => await ReadinessAsync() == "Degraded");
 
         // The recovery that AGENTS.md describes.
+        DateTimeOffset now = TimeProvider.System.GetUtcNow();
         await QueryAsync(messages => messages
             .Where(m => m.Id == failing.Id)
             .ExecuteUpdateAsync(
-                set => set.SetProperty(m => m.Attempts, 0).SetProperty(m => m.NextAttemptOn, DateTimeOffset.UtcNow), Ct));
+                set => set.SetProperty(m => m.Attempts, 0).SetProperty(m => m.NextAttemptOn, now), Ct));
         (await ReadinessAsync()).Should().Be("Healthy");
         await EventuallyAsync(() => QueryAsync(messages =>
             messages.AnyAsync(m => m.Id == failing.Id && m.Attempts > 0, Ct)));
@@ -143,7 +147,8 @@ public sealed class OutboxTests(ApiFactory factory)
     private async Task<Guid> FindMessageIdAsync(Guid orderId)
     {
         List<OutboxMessage> messages = await QueryAsync(all => all.AsNoTracking().ToListAsync(Ct));
-        return messages.Single(m => m.Content.Contains(orderId.ToString(), StringComparison.Ordinal)).Id;
+        string id = orderId.ToString();
+        return messages.Single(m => m.Content.Contains(id, StringComparison.Ordinal)).Id;
     }
 
     private Task<bool> IsProcessedAsync(Guid messageId) =>
@@ -152,15 +157,17 @@ public sealed class OutboxTests(ApiFactory factory)
     private async Task<T> QueryAsync<T>(Func<DbSet<OutboxMessage>, Task<T>> query)
     {
         await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
-        return await query(scope.ServiceProvider.GetRequiredService<OrdersDbContext>().OutboxMessages);
+        OrdersDbContext db = scope.ServiceProvider.GetRequiredService<OrdersDbContext>();
+        return await query(db.OutboxMessages);
     }
 
     private static async Task EventuallyAsync(Func<Task<bool>> condition)
     {
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + Timeout;
+        DateTimeOffset deadline = TimeProvider.System.GetUtcNow() + Timeout;
         while (!await condition())
         {
-            (DateTimeOffset.UtcNow < deadline).Should().BeTrue("the condition should be met within {0}", Timeout);
+            DateTimeOffset now = TimeProvider.System.GetUtcNow();
+            (now < deadline).Should().BeTrue("the condition should be met within {0}", Timeout);
             await Task.Delay(100, Ct);
         }
     }

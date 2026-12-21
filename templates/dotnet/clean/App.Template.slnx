@@ -1,11 +1,13 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/App.Template.Analyzers/App.Template.Analyzers.csproj" />
     <Project Path="src/App.Template.Api/App.Template.Api.csproj" />
     <Project Path="src/App.Template.Application/App.Template.Application.csproj" />
     <Project Path="src/App.Template.Domain/App.Template.Domain.csproj" />
     <Project Path="src/App.Template.Infrastructure/App.Template.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/App.Template.AnalyzerTests/App.Template.AnalyzerTests.csproj" />
     <Project Path="tests/App.Template.ArchitectureTests/App.Template.ArchitectureTests.csproj" />
     <Project Path="tests/App.Template.IntegrationTests/App.Template.IntegrationTests.csproj" />
     <Project Path="tests/App.Template.UnitTests/App.Template.UnitTests.csproj" />

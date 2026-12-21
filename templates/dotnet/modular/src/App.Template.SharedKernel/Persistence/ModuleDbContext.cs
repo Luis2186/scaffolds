@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 
 namespace App.Template.SharedKernel.Persistence;
@@ -10,6 +11,7 @@ public abstract class ModuleDbContext(DbContextOptions options, string schema) :
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
-        modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly);
+        Assembly module = GetType().Assembly;
+        modelBuilder.ApplyConfigurationsFromAssembly(module);
     }
 }

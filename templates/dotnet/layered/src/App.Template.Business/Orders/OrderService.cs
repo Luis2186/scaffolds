@@ -31,7 +31,7 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider clock)
         Order? order = await orders.FindAsync(id, ct);
         return order is null
             ? OrderErrors.NotFound(id)
-            : new OrderResponse(order.Id, order.CustomerName, order.Status.ToString(), order.CreatedAt);
+            : new OrderResponse(order.Id, order.CustomerName, order.Status, order.CreatedAt);
     }
 
     public Task<Result> ShipAsync(Guid id, CancellationToken ct) => MoveToAsync(id, OrderStatus.Shipped, ct);
@@ -43,7 +43,7 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider clock)
         Order? order = await orders.FindAsync(id, ct);
         if (order is null)
         {
-            return Result.Failure(OrderErrors.NotFound(id));
+            return OrderErrors.NotFound(id);
         }
 
         switch (order.Status)

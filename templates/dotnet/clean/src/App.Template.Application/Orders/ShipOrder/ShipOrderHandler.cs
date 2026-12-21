@@ -10,7 +10,7 @@ public sealed class ShipOrderHandler(IOrderRepository orders)
         Order? order = await orders.FindAsync(id, ct);
         if (order is null)
         {
-            return Result.Failure(OrderErrors.NotFound(id));
+            return OrderErrors.NotFound(id);
         }
 
         Result result = order.Ship();

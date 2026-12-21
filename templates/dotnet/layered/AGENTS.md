@@ -25,6 +25,7 @@ It is the simplest one to follow when the system mostly saves and shows data. Th
 ## Rules
 
 - `Data` knows nobody. `Business` does not know HTTP. `LayerTests` checks both.
+- Each kind of class is where step 1 to 4 above put it: endpoints in `Api/Endpoints` named `*Endpoints`, services in `Business/<Entities>`, validators in `Business`, repositories in `Data/Repositories`, mappings in `Data/Configurations`, entities in `Data/Entities`. `StructureTests` checks it.
 - Endpoints have no rules, and repositories have no rules.
 - A service that grows past a handful of operations is a sign to split it.
 

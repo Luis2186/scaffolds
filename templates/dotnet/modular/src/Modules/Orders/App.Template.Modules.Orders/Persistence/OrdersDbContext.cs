@@ -16,8 +16,13 @@ internal sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options)
 
     protected override IIntegrationEvent? ToIntegrationEvent(IDomainEvent domainEvent) => domainEvent switch
     {
-        OrderCancelled e => new OrderCancelledIntegrationEvent(
-            Guid.CreateVersion7(e.OccurredOn), e.OrderId, e.CustomerName, e.OccurredOn),
+        OrderCancelled e => Cancelled(e),
         _ => null,
     };
+
+    private static OrderCancelledIntegrationEvent Cancelled(OrderCancelled domainEvent)
+    {
+        Guid eventId = Guid.CreateVersion7(domainEvent.OccurredOn);
+        return new(eventId, domainEvent.OrderId, domainEvent.CustomerName, domainEvent.OccurredOn);
+    }
 }

@@ -55,9 +55,10 @@ internal sealed partial class OutboxProcessor<TContext>(
             LIMIT {2}
             FOR UPDATE SKIP LOCKED
             """;
-#pragma warning disable S2077
+        DateTimeOffset now = clock.GetUtcNow();
+#pragma warning disable S2077 // The schema is a constant of the module, never user input
         List<OutboxMessage> messages = await db.OutboxMessages
-            .FromSqlRaw(sql, OutboxMessage.MaxAttempts, clock.GetUtcNow(), BatchSize)
+            .FromSqlRaw(sql, OutboxMessage.MaxAttempts, now, BatchSize)
             .ToListAsync(ct);
 #pragma warning restore S2077
 
@@ -94,11 +95,13 @@ internal sealed partial class OutboxProcessor<TContext>(
                 await subscription.HandleAsync(scope.ServiceProvider, integrationEvent, ct);
             }
 
-            message.MarkProcessed(clock.GetUtcNow());
+            DateTimeOffset processedOn = clock.GetUtcNow();
+            message.MarkProcessed(processedOn);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
-            message.MarkFailed(exception.Message, clock.GetUtcNow());
+            DateTimeOffset failedOn = clock.GetUtcNow();
+            message.MarkFailed(exception.Message, failedOn);
             if (message.Attempts < OutboxMessage.MaxAttempts)
             {
                 LogDeliveryFailed(exception, message.Id, message.Type, message.Attempts, OutboxMessage.MaxAttempts);

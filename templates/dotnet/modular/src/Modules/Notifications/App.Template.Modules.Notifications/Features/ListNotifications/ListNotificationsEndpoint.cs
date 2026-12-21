@@ -9,7 +9,10 @@ internal sealed class ListNotificationsEndpoint : IApiEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app) => app
         .MapGet("notifications", async (Guid orderId, ListNotificationsHandler handler, CancellationToken ct) =>
-            TypedResults.Ok(await handler.HandleAsync(orderId, ct)))
+        {
+            List<NotificationResponse> notifications = await handler.HandleAsync(orderId, ct);
+            return TypedResults.Ok(notifications);
+        })
         .WithName("ListNotifications")
         .WithTags("Notifications");
 }

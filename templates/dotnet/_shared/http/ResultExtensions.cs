@@ -13,6 +13,9 @@ public static class ResultExtensions
     public static IResult ToHttp<TValue>(this Result<TValue> result, Func<TValue, IResult> onSuccess) =>
         result.IsSuccess ? onSuccess(result.Value) : result.Error.ToProblem();
 
+    /// <summary>The 400 for a request that ASP.NET Core could not read. It already described the failure, so there is no <see cref="Error"/>.</summary>
+    public static ProblemHttpResult UnreadableRequest() => TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest);
+
     public static ProblemHttpResult ToProblem(this Error error)
     {
         Dictionary<string, object?> extensions = new() { ["code"] = error.Code };

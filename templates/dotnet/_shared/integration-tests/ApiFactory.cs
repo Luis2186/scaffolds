@@ -36,7 +36,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         // Development applies the migrations on startup.
         builder.UseEnvironment("Development");
-        builder.UseSetting("ConnectionStrings:Default", _postgres.GetConnectionString());
+        string connectionString = _postgres.GetConnectionString();
+        builder.UseSetting("ConnectionStrings:Default", connectionString);
         builder.ConfigureTestServices(services => services.AddSingleton<ILogEventSink>(Logs));
     }
 }

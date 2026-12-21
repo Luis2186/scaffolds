@@ -12,7 +12,7 @@ public sealed class GetOrderHandler(AppDbContext db)
     {
         OrderResponse? order = await db.Orders
             .Where(o => o.Id == id)
-            .Select(o => new OrderResponse(o.Id, o.CustomerName, o.Status.ToString(), o.CreatedAt))
+            .Select(o => new OrderResponse(o.Id, o.CustomerName, o.Status, o.CreatedAt))
             .FirstOrDefaultAsync(ct);
 
         return order is null ? OrderErrors.NotFound(id) : order;

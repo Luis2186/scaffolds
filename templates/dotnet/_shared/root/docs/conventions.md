@@ -16,6 +16,25 @@ These rules are the same for every architecture. [AGENTS.md](../AGENTS.md) holds
 - If a rule is wrong for a case, relax it only there, with the reason beside it. An agent asks before doing it.
 - A package with a known vulnerability is a warning in the build and an error in the `Audit` workflow. Update it soon, in its own pull request.
 
+### Who checks each rule
+
+A tool fails the build or the tests for every rule it can check with certainty. What no tool can judge (a good name, a comment that helps) is left to the skills and the review.
+
+| Rule | Checked by |
+|---|---|
+| A call is not an argument of another call: assign the result to a variable first, so `Average(Sum(2, 2))` becomes `sum = Sum(2, 2)` and `Average(sum)`. Method chains, lambdas, initializers, `nameof` and `typeof` are fine | Analyzer `CONV001` in `src/App.Template.Analyzers` |
+| Only `ResultExtensions` turns an `Error` into HTTP | Analyzer `CONV002`: `Results.Problem` and `TypedResults.Problem` (and `ValidationProblem`) outside it are errors |
+| Error codes are `<Entities>.<Reason>` | Analyzer `CONV003` |
+| A relaxed rule has its reason beside it | Analyzer `CONV004` (`#pragma warning disable` needs a comment on the same line) and `CONV005` (`[SuppressMessage]` needs a `Justification`) |
+| No skipped tests | Analyzer `CONV006` (`Skip =` on a test attribute) |
+| Read the time from `TimeProvider`, log through `ILogger` | `BannedSymbols.txt` and rule `RS0030`: `DateTime.Now`, `UtcNow`, `Today`, `DateTimeOffset.Now`, `UtcNow` and `Console.Write` are errors |
+| Warnings are errors; no `NoWarn`, no lower severity in `.editorconfig` | `TreatWarningsAsErrors`, and `BuildSettingsTests` for `NoWarn`, weaker build settings and lowered `.editorconfig` rules |
+| Entities that can be edited have a row version | `RowVersionTests`, with its list of exceptions in `RowVersionExclusions` |
+| Pass the `CancellationToken` to every async call | Rule `CA2016` |
+| Structure: layers, folders, names and dependencies that `AGENTS.md` describes | The architecture tests |
+
+The analyzers have their own tests in `tests/App.Template.AnalyzerTests`: each rule has a case it flags and the cases it allows. The editor shows the analyzer errors, and `scripts/run-tests.sh` runs all of this.
+
 ## Tests
 
 - Unit tests cover the rules. Integration tests cover HTTP and the real PostgreSQL.

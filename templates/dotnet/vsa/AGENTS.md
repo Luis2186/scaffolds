@@ -35,8 +35,9 @@ Every slice is one or the other. It is the same database and the same project; o
 
 - A slice never uses another slice. `SliceTests` checks it.
 - `Domain` does not know features, EF Core or HTTP. `SliceTests` checks it.
+- A feature is `Features/<Entities>/<Feature>/` with its `<Feature>Handler` and `<Feature>Endpoint`, and its validator if it has input. The DbContext and mappings are in `Persistence`, the entities in `Domain`. `StructureTests` checks it.
 - Repeat twice before sharing. Move code to `Domain` when it is a business rule, not because it looks similar.
-- No repositories: the handler uses the `DbContext` directly.
+- No repositories: the handler uses the `DbContext` directly. `StructureTests` checks it.
 
 ## Extra skills
 
