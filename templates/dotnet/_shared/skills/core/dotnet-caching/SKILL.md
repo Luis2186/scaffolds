@@ -1,312 +1,65 @@
 ---
 name: dotnet-caching
-description: "Caching patterns with HybridCache, FusionCache, Redis, Output Cache, and write strategies (write-behind, write-through) in .NET. Trigger: caching, Redis, cache invalidation, output cache, cache decorators, caching strategy."
+description: "Trigger: caching, FusionCache, HybridCache, Redis, cache invalidation, output cache, slow query, cache performance. .NET caching with FusionCache, tuned for speed and safety."
 license: MIT
 metadata:
   author: gentleman-programming
-  version: "1.1"
+  version: "2.0"
 ---
 
-## When to Use
+## Activation Contract
 
-- Adding caching to read queries or repository calls
-- Setting up Redis as distributed cache
-- Implementing cache invalidation strategies
-- Using HybridCache (L1 + L2)
-- Implementing cache-aside pattern with Scrutor decorators
-- Caching full HTTP responses (Output Cache)
-- Choosing a write strategy (write-through, write-behind, write-around)
+- Adding a cache to a read (query handler, read service, repository) or to an HTTP response.
+- Tuning a cache for performance: latency, hit ratio, stampedes, slow or failing sources, several nodes.
+- Invalidating cached data after a write, or choosing a write strategy (write-through, write-behind).
 
----
+Measure first: add a cache only to a read that a trace or metric shows is slow or hot.
 
-## Critical Rules
+## Hard Rules
 
-```
-✅ Use FusionCache directly via IFusionCache — it provides backplane support and richer options than raw HybridCache
-✅ Cache READS only — never cache write operations (except Write-Behind/Write-Through by design)
-✅ Decorator pattern via Scrutor for transparent caching
-✅ Cache invalidation on write (command handlers or domain event handlers)
-✅ Use Redis as L2 (distributed) + in-memory as L1 (local)
-✅ Redis Pub/Sub backplane for cache invalidation across nodes
-✅ Cache keys must be deterministic and meaningful
-✅ Name the caching strategy you're using — makes tradeoffs explicit and reviewable
-✅ Prefer tag-based invalidation over manual key tracking — one call evicts related entries
-❌ NEVER: Cache without expiration — always set TTL
-❌ NEVER: Cache mutable objects — cache response DTOs only
-❌ NEVER: Rely only on TTL for invalidation — invalidate on writes
+- Use FusionCache through `IFusionCache` (`ZiggyCreatures.FusionCache`). Never `IMemoryCache` or `IDistributedCache` directly. Code that must take `HybridCache` gets FusionCache via `.AsHybridCache()`.
+- Read through `GetOrSetAsync`: it holds one factory per key (stampede protection). Never write get, then load, then set by hand.
+- Every entry has a `Duration`. Invalidation never relies on TTL alone: a write removes or tags out what it changed.
+- Cache response DTOs (records), never tracked EF entities or mutable domain objects. If a caller mutates what it gets, set `EnableAutoClone`.
+- Keys and tags come from one static class per feature or module (`OrderCacheKeys`). Tag related entries and evict them with `RemoveByTagAsync`, never by scanning key prefixes.
+- Turn on fail-safe with factory timeouts on every cache whose source can be slow or down.
+- With Redis (L2) on several nodes, add the Redis backplane; without it, each node's L1 serves stale data after a write.
+- Output Cache on an endpoint with a user needs `SetVaryByValue` by user id, or no output cache at all.
+- Name the strategy in the code review: cache-aside, read-through, write-through, write-around or write-behind.
+- Follow the project's conventions in cache code too: explicit types, no call as an argument of another call, `TimeProvider` for time, `CancellationToken` passed through.
 
-# OUTPUT CACHE — SECURITY HARD RULE
-❌ NEVER: Apply output cache to an authenticated endpoint without varying by user identity
-   (SetVaryByValue with ClaimsPrincipal user id). Omitting this serves one user's cached
-   response to a different user — data leakage. Either vary by user or disable output cache
-   on that endpoint entirely.
-```
+## Decision Gates
 
----
+| Need | Action |
+|---|---|
+| One process, data that may be minutes stale | L1 only: `AddFusionCache()` with no distributed cache |
+| Several instances, or warm cache after a deploy | L2 Redis + serializer + Redis backplane |
+| Source is slow, p99 matters | `FactorySoftTimeout` with fail-safe: serve the last value, refresh in background |
+| Hot key that must never expire on a request | `EagerRefreshThreshold` (0.8–0.9) |
+| Many nodes expire the same key at once | `JitterMaxDuration` |
+| Redis slow or down must not slow the API | `DistributedCacheSoftTimeout`/`HardTimeout`, `AllowBackgroundDistributedCacheOperations`, circuit breaker |
+| No Mediator or decorator library | Cache inside the query handler or read service |
+| Pipeline or Scrutor already used | A caching decorator around the query handler |
+| Whole public GET response | Output Cache with tags; see `references/output-cache.md` |
+| Write path | See `references/strategies.md` |
 
-## FusionCache Setup (Recommended)
+## Execution Steps
 
-```csharp
-// Registration
-builder.Services.AddFusionCache()
-    .WithDefaultEntryOptions(new FusionCacheEntryOptions
-    {
-        Duration = TimeSpan.FromMinutes(5),           // L1 (memory) TTL
-        DistributedCacheDuration = TimeSpan.FromMinutes(30),  // L2 (Redis) TTL
-        IsFailSafeEnabled = true,                     // Serve stale on failure
-        FailSafeMaxDuration = TimeSpan.FromHours(1),
-        FailSafeThrottleDuration = TimeSpan.FromSeconds(30)
-    })
-    .WithSerializer(new FusionCacheSystemTextJsonSerializer())
-    .WithDistributedCache(
-        new RedisCache(new RedisCacheOptions
-        {
-            Configuration = builder.Configuration.GetConnectionString("Redis")
-        }))
-    .WithBackplane(
-        new RedisBackplane(new RedisBackplaneOptions
-        {
-            Configuration = builder.Configuration.GetConnectionString("Redis")
-        }))
-    // IFusionCache is registered automatically — inject it directly in decorators and handlers
-```
+1. Confirm the read is worth caching (trace, metric, or a documented hot path) and how stale it may be.
+2. Register FusionCache once with default entry options from `references/fusioncache-performance.md`; add L2 and backplane only per the gates.
+3. Add the keys and tags class; read with `GetOrSetAsync(key, factory, tags: [...], token: ct)`, and pass `options:` only where an entry differs from the defaults.
+4. On each write that changes the data, `RemoveAsync(key)` or `RemoveByTagAsync(tag)` after the save succeeds (or in the domain event handler).
+5. Add `AddFusionCacheInstrumentation()` to tracing and metrics (`ZiggyCreatures.FusionCache.OpenTelemetry`).
+6. Test: a second read hits the cache, a write invalidates it, a failing source returns the fail-safe value.
 
----
+## Output Contract
 
-## Cache Decorator Pattern (via Scrutor)
-
-```csharp
-// 1. Define the query handler (no caching knowledge)
-internal sealed class GetCompanyQueryHandler
-    : IQueryHandler<GetCompanyQuery, CompanyResponse>
-{
-    private readonly IDbConnectionFactory _dbConnectionFactory;
-
-    public GetCompanyQueryHandler(IDbConnectionFactory dbConnectionFactory)
-    {
-        _dbConnectionFactory = dbConnectionFactory;
-    }
-
-    public async Task<Result<CompanyResponse>> Handle(
-        GetCompanyQuery query, CancellationToken cancellationToken)
-    {
-        // Pure data access — no caching concern
-        using var connection = _dbConnectionFactory.CreateConnection();
-        const string sql = "SELECT ... FROM companies.companies WHERE id = @CompanyId";
-        var company = await connection.QuerySingleOrDefaultAsync<CompanyResponse>(
-            sql, new { query.CompanyId });
-
-        return company is not null
-            ? company
-            : Result.Failure<CompanyResponse>(CompanyErrors.NotFound);
-    }
-}
-
-// 2. Create caching decorator
-internal sealed class CachedGetCompanyQueryHandler
-    : IQueryHandler<GetCompanyQuery, CompanyResponse>
-{
-    private readonly IQueryHandler<GetCompanyQuery, CompanyResponse> _inner;
-    private readonly IFusionCache _cache;
-
-    public CachedGetCompanyQueryHandler(
-        IQueryHandler<GetCompanyQuery, CompanyResponse> inner,
-        IFusionCache cache)
-    {
-        _inner = inner;
-        _cache = cache;
-    }
-
-    public async Task<Result<CompanyResponse>> Handle(
-        GetCompanyQuery query, CancellationToken cancellationToken)
-    {
-        var cacheKey = CacheKeys.Company(query.CompanyId);
-
-        // Tag the entry with CacheTags.Company so RemoveByTagAsync can evict it.
-        // Tags are explicit labels — they are NOT key prefixes.
-        var cached = await _cache.GetOrSetAsync(
-            cacheKey,
-            async (ctx, ct) =>
-            {
-                var result = await _inner.Handle(query, ct);
-                return result.IsSuccess ? result.Value : null;
-            },
-            tags: [CacheTags.Company],
-            token: cancellationToken);
-
-        return cached is not null
-            ? cached
-            : Result.Failure<CompanyResponse>(CompanyErrors.NotFound);
-    }
-}
-
-// 3. Register decorator via Scrutor
-services.Decorate<
-    IQueryHandler<GetCompanyQuery, CompanyResponse>,
-    CachedGetCompanyQueryHandler>();
-```
-
----
-
-## Cache Key Management
-
-```csharp
-public static class CacheKeys
-{
-    // Single entity
-    public static string Company(Guid id) => $"companies:{id}";
-    public static string Person(Guid id) => $"personnel:{id}";
-
-    // Collections/queries
-    public static string CompanyList(string? search, int page, int pageSize) =>
-        $"companies:list:{search ?? "all"}:{page}:{pageSize}";
-}
-
-// Tags used for bulk eviction — tags are LABELS attached at write time,
-// not key prefixes. Pass the same tag to RemoveByTagAsync to evict all
-// entries that were set with that tag.
-public static class CacheTags
-{
-    public const string Company = "company";
-    public const string Personnel = "personnel";
-}
-```
-
----
-
-## Cache Invalidation on Write
-
-### In Command Handler
-
-```csharp
-internal sealed class UpdateCompanyCommandHandler
-    : ICommandHandler<UpdateCompanyCommand>
-{
-    private readonly ICompanyRepository _companyRepository;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IFusionCache _cache;
-
-    public async Task<Result> Handle(
-        UpdateCompanyCommand command, CancellationToken cancellationToken)
-    {
-        var company = await _companyRepository.GetByIdAsync(
-            new CompanyId(command.CompanyId), cancellationToken);
-
-        if (company is null)
-            return Result.Failure(CompanyErrors.NotFound);
-
-        var result = company.UpdateName(command.Name);
-        if (result.IsFailure)
-            return result;
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        // Invalidate cache after successful write
-        await _cache.RemoveAsync(
-            CacheKeys.Company(command.CompanyId),
-            token: cancellationToken);
-
-        return Result.Success();
-    }
-}
-```
-
-### Via Domain Event Handler (Preferred)
-
-```csharp
-internal sealed class CompanyUpdatedCacheInvalidator
-    : IDomainEventHandler<CompanyUpdatedDomainEvent>
-{
-    private readonly IFusionCache _cache;
-
-    public CompanyUpdatedCacheInvalidator(IFusionCache cache)
-    {
-        _cache = cache;
-    }
-
-    public async Task Handle(
-        CompanyUpdatedDomainEvent domainEvent,
-        CancellationToken cancellationToken)
-    {
-        // Evict all entries tagged CacheTags.Company in one call.
-        // This covers the single-entity key AND any list/query keys that were
-        // also tagged at write time. Tags must match what was passed to GetOrSetAsync.
-        await _cache.RemoveByTagAsync(CacheTags.Company, token: cancellationToken);
-    }
-}
-```
-
----
-
-## Output Caching (API Response Level)
-
-```csharp
-// For GET endpoints that don't change frequently
-builder.Services.AddOutputCache(options =>
-{
-    options.AddPolicy("Companies", builder =>
-        builder.Expire(TimeSpan.FromMinutes(5))
-               .Tag("companies"));
-});
-
-app.UseOutputCache();
-
-// On endpoint
-app.MapGet("api/v1/companies", ...)
-    .CacheOutput("Companies");
-
-// Invalidate output cache
-app.MapPost("api/v1/companies", async (
-    ...,
-    IOutputCacheStore cacheStore,
-    CancellationToken cancellationToken) =>
-{
-    // ... create company
-    await cacheStore.EvictByTagAsync("companies", cancellationToken);
-});
-```
-
----
-
-## Decision Tree
-
-```
-Frequently read, rarely written?          → FusionCache with decorator (Cache-Aside or Read-Through)
-Cache full HTTP responses?                → Output Cache middleware + tag eviction
-Authed endpoint + output cache needed?   → SetVaryByValue by user id, or don't output cache
-API under multiple instances?             → Redis-backed Output Cache
-Expensive computation?                   → FusionCache in handler
-Need cross-node invalidation?            → Redis backplane (FusionCache)
-Cache entire query result?               → Cache at query handler level
-Cache individual entity?                 → Cache at repository decorator
-Need stale-while-revalidate?            → FusionCache fail-safe mode
-Consistency-critical writes?             → Write-Through strategy
-High write throughput, eventual ok?      → Write-Behind (Channel<T> + BackgroundService)
-Write-heavy, reads tolerate stale?       → Write-Around
-Invalidate a group of related entries?   → Tag-based eviction (prefer over key prefix scans)
-```
-
----
-
-## Anti-Patterns
-
-```
-❌ Caching without expiration (memory leak)
-❌ Caching mutable domain entities (cache response DTOs instead)
-❌ Only TTL-based invalidation (stale data after writes)
-❌ Cache stampede (multiple concurrent cache misses) — FusionCache prevents this
-❌ Caching in write operations (commands) — unless intentionally Write-Through or Write-Behind
-❌ Using IMemoryCache directly — use FusionCache/HybridCache abstraction
-❌ Hardcoded cache keys — use CacheKeys static class
-❌ Inconsistent key naming — use deterministic patterns
-❌ Output Cache on authenticated endpoints without VaryByValue(user id) — data leakage
-❌ Manual key prefix scans for invalidation — use tag-based eviction
-❌ Unnamed caching strategy — always say which of the 5 you're implementing
-```
-
----
+- Registration with explicit entry options, and L2/backplane only when a gate asked for them.
+- A keys/tags class, the cached read, and invalidation on every write that changes the data.
+- Tests for hit, invalidation and fail-safe, and the strategy named in the PR.
 
 ## References
 
-- `references/output-cache.md` — Output Cache setup, named policies, VaryBy options, tag eviction, Redis-backed store, auth security rule
-- `references/strategies.md` — All 5 caching strategies (Cache-Aside, Read-Through, Write-Through, Write-Around, Write-Behind) with implementations and tradeoffs; HybridCache GA status
+- `references/fusioncache-performance.md`: registration, every performance option with its default and when to use it, a handler example.
+- `references/strategies.md`: the five strategies, with code and tradeoffs.
+- `references/output-cache.md`: Output Cache policies, tags, Redis store, the user-vary rule.

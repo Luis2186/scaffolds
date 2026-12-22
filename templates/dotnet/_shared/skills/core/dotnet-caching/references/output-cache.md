@@ -111,7 +111,7 @@ options.AddPolicy("UserItemsPolicy", policy =>
         .Tag("items")
         .SetVaryByValue(ctx =>
         {
-            var userId = ctx.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            string userId = ctx.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
                          ?? "anonymous";
             return new KeyValuePair<string, string>("userId", userId);
         })
