@@ -10,15 +10,17 @@ Always name the strategy you're using — it communicates intent and makes the t
 
 **When**: data read often but can tolerate occasional misses; flexible, most widely used pattern.
 
-```csharp
-public async Task<Product?> GetByIdAsync(int id)
-{
-    var cacheKey = $"product:{id}";
+This shows the pattern by hand. In code, `IFusionCache.GetOrSetAsync` does the same in one call and adds stampede protection; see `fusioncache-performance.md`.
 
-    var product = cache.Get<Product>(cacheKey);
+```csharp
+public async Task<ProductResponse?> GetByIdAsync(int id)
+{
+    string cacheKey = $"product:{id}";
+
+    ProductResponse? product = cache.Get<ProductResponse>(cacheKey);
     if (product is not null) return product;
 
-    product = await repository.GetByIdAsync(id);
+    product = await repository.GetResponseByIdAsync(id);
     if (product is not null)
     {
         cache.Set(cacheKey, product, new MemoryCacheEntryOptions
@@ -114,7 +116,7 @@ Implementation uses a bounded `Channel<T>` as the in-process queue and a `Backgr
 
 ```csharp
 // Registration
-var channelOptions = new BoundedChannelOptions(100)
+BoundedChannelOptions channelOptions = new(100)
 {
     FullMode = BoundedChannelFullMode.Wait
 };
@@ -124,10 +126,10 @@ services.AddHostedService<WriteBackFlusherService>();
 // Write path — cache first, DB later
 public async Task<CartResponse> AddAsync(CartRequest request)
 {
-    var cart = new Cart { Id = Guid.NewGuid(), Items = request.Items };
-    var cacheKey = $"cart:{cart.Id}";
+    Cart cart = new() { Id = Guid.CreateVersion7(), Items = request.Items };
+    string cacheKey = $"cart:{cart.Id}";
 
-    var response = cart.MapToResponse();
+    CartResponse response = cart.MapToResponse();
     await cache.SetAsync(cacheKey, response);                          // immediate
     await channel.Writer.WriteAsync(new CartDispatchEvent(cart));      // queued
 
@@ -141,12 +143,12 @@ public class WriteBackFlusherService(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var evt in channel.Reader.ReadAllAsync(stoppingToken))
+        await foreach (CartDispatchEvent evt in channel.Reader.ReadAllAsync(stoppingToken))
         {
-            using var scope = scopeFactory.CreateScope();
-            var repo = scope.ServiceProvider.GetRequiredService<ICartRepository>();
+            using IServiceScope scope = scopeFactory.CreateScope();
+            ICartRepository repo = scope.ServiceProvider.GetRequiredService<ICartRepository>();
 
-            var existing = await repo.GetByIdAsync(evt.Cart.Id);
+            Cart? existing = await repo.GetByIdAsync(evt.Cart.Id);
             if (existing is null) await repo.AddAsync(evt.Cart);
             else await repo.UpdateAsync(evt.Cart);
         }
@@ -161,7 +163,7 @@ public class WriteBackFlusherService(
 
 ## HybridCache GA Status
 
-HybridCache is **GA in .NET 10** — the `#pragma warning disable EXTEXP0018` / `#pragma warning restore EXTEXP0018` suppression is no longer needed. For .NET 9, the pragma is still required as it shipped as preview/experimental there.
+`Microsoft.Extensions.Caching.Hybrid` (HybridCache) is generally available, so no `#pragma` suppression is needed. Prefer `IFusionCache` for its options (fail-safe, timeouts, eager refresh, backplane); when code needs the `HybridCache` type, register FusionCache with `.AsHybridCache()`.
 
 ---
 
