@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Luis2186/scaffolds/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### Features
+
+* tune the caching skill for FusionCache performance and the project conventions ([#11](https://github.com/Luis2186/scaffolds/issues/11)) ([fafb8cd](https://github.com/Luis2186/scaffolds/commit/fafb8cdf74b7adc34184cad65b23962c68cf22a3))
+
 ## [0.2.0](https://github.com/Luis2186/scaffolds/compare/v0.1.0...v0.2.0) (2026-12-22)
 
 
