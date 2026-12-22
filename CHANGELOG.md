@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/Luis2186/scaffolds/compare/v0.1.0...v0.2.0) (2026-12-22)
+
+
+### Features
+
+* add React templates for single page apps and Next.js sites ([#6](https://github.com/Luis2186/scaffolds/issues/6)) ([a63d86f](https://github.com/Luis2186/scaffolds/commit/a63d86f7fdc5336ab8dab71f71d34ebe2ef6472d))
+* bring the skills and guides of a template to an existing project ([#4](https://github.com/Luis2186/scaffolds/issues/4)) ([7113df7](https://github.com/Luis2186/scaffolds/commit/7113df764a9f9c96e32c383315cec48a74b59b16))
+* check conventions and architecture deterministically ([#9](https://github.com/Luis2186/scaffolds/issues/9)) ([b6ba3a3](https://github.com/Luis2186/scaffolds/commit/b6ba3a31248ca0c63d0f76156a4ba7ef485c8274))
+* lint React with oxlint and install hooks with the skills command ([#10](https://github.com/Luis2186/scaffolds/issues/10)) ([676db5d](https://github.com/Luis2186/scaffolds/commit/676db5db17de3216680ac6d9abafce194eacbd6f))
+* write a canonical log line for every request in the .NET templates ([#8](https://github.com/Luis2186/scaffolds/issues/8)) ([a474acc](https://github.com/Luis2186/scaffolds/commit/a474acc0f2dd17aa9149e36ba56858c0dfe7fb55))
+
 ## 0.1.0 (2026-12-17)
 
 
