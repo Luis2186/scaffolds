@@ -9,3 +9,7 @@ trustPolicy: no-downgrade
 strictDepBuilds: true
 # Dependencies of dependencies come only from the registry, never from Git or a URL.
 blockExoticSubdeps: true
+# The ESLint plugins run inside oxlint (JS plugins), which provides the ESLint API they need. Their peer on ESLint is
+# removed, so that pnpm does not install ESLint for them.
+overrides:
+  "eslint:peer": "-"

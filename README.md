@@ -50,11 +50,13 @@ pnpm dlx github:Luis2186/scaffolds skills dotnet-vsa
 It copies what a new project of that template gets for the AI, and nothing else:
 
 - the skills, in `.claude/skills/`;
-- the guides: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `docs/conventions.md`.
+- the guides: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `docs/conventions.md`;
+- the Claude Code hooks, in `.claude/hooks/`, added to `.claude/settings.json`.
 
 Commit them, so that the whole team has them. To update them, run it again.
 
-- **It replaces** those files and the skills of the template. Skills with other names stay as they are.
+- **It replaces** those files, the skills and the hook scripts of the template. Skills and hooks with other names stay as they are. In `.claude/settings.json` it only adds the hooks of the template: the other settings and hooks of the project stay.
+- **The hooks run the checks the project has**: its oxlint after an edit, and its `lint`, `typecheck` and `test` scripts before finishing, with its package manager. For .NET, the build after an edit, and `scripts/run-tests.sh` or `dotnet test` before finishing. A check the project does not have is skipped.
 - **It needs Git**, and it does nothing if one of those files has changes that are not committed. Review the update with `git diff`, and undo what you do not want.
 - **The guides use the name of the project**. For .NET it takes it from the only `.sln` or `.slnx` file of the folder, and for React from `package.json`. If there is none, add `--name`, for example `--name Acme.Ads`.
 
@@ -97,9 +99,9 @@ The rules of `docs/conventions.md` are checked by tools, not by memory. A projec
 
 | Check | .NET | React |
 |---|---|---|
-| Architecture | Architecture tests per template | ESLint rule `project/feature-boundaries` |
-| A call is not an argument of another call | Analyzer `CONV001` | ESLint rule `project/no-nested-calls` |
-| Suppressions need a reason, no skipped tests | Analyzers `CONV004`-`CONV006`, build settings tests | ESLint rule `project/disable-reason`, restricted syntax |
+| Architecture | Architecture tests per template | oxlint rule `project/feature-boundaries` (local plugin) |
+| A call is not an argument of another call | Analyzer `CONV001` | oxlint rule `project/no-nested-calls` (local plugin) |
+| Suppressions need a reason, no skipped tests | Analyzers `CONV004`-`CONV006`, build settings tests | oxlint rule `project/disable-reason`, `project/restricted-syntax` (local plugin) |
 | Other conventions | Analyzers, banned APIs (`DateTime.UtcNow`), row version tests | Restricted APIs (`useMemo`), Tailwind theme values |
 | Secrets | gitleaks in CI | gitleaks in CI |
 

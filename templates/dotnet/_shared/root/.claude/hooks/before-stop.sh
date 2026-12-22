@@ -26,12 +26,23 @@ if printf '%s' "$input" | grep -qE '"stop_hook_active"[[:space:]]*:[[:space:]]*t
   exit 0
 fi
 
+# The checks of the project: its lint, typecheck and test scripts, with its package manager; or its .NET tests.
 if [ -f package.json ]; then
-  checks="pnpm lint && pnpm typecheck && pnpm test"
-elif compgen -G "*.slnx" >/dev/null; then
+  runner="npm run"
+  [ -f yarn.lock ] && runner="yarn run"
+  [ -f pnpm-lock.yaml ] && runner="pnpm run"
+  scripts="$(node -e 'const s = JSON.parse(require("fs").readFileSync("package.json", "utf8")).scripts ?? {};
+    console.log(["lint", "typecheck", "test"].filter((name) => typeof s[name] === "string").join(" "))' 2>/dev/null)"
+  checks=""
+  for script in $scripts; do checks="${checks:+$checks && }$runner $script"; done
+  [ -n "$checks" ] || exit 0
+elif [ -f scripts/run-tests.sh ]; then
   checks="bash scripts/run-tests.sh"
 else
-  exit 0
+  # dotnet test needs to know which solution: with none, or several, there is nothing certain to run.
+  mapfile -t solutions < <(compgen -G "*.sln"; compgen -G "*.slnx")
+  [ "${#solutions[@]}" = 1 ] || exit 0
+  checks="dotnet test \"${solutions[0]}\""
 fi
 
 if output="$(bash -c "$checks" 2>&1)"; then

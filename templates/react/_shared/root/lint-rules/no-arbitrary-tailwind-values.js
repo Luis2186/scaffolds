@@ -29,7 +29,6 @@ function isArbitrary(token) {
   return color.test(value) || length.test(value);
 }
 
-/** @type {import("eslint").Rule.RuleModule} */
 export default {
   meta: {
     type: "suggestion",

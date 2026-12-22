@@ -4,8 +4,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    // The tests of the local ESLint rules run with the others.
-    include: ["src/**/*.test.{ts,tsx}", "eslint-rules/**/*.test.js"],
+    // The tests of the local lint rules run with the others.
+    include: ["src/**/*.test.{ts,tsx}", "lint-rules/**/*.test.js"],
     clearMocks: true,
     unstubGlobals: true,
     coverage: {

@@ -108,14 +108,15 @@ refuses() {
   grep -qF -- "$message" <<<"$output" || { echo "Unexpected error: $output"; return 1; }
 }
 
-# The skills command must bring the guides and skills of a new project to an existing one, named after
-# its solution, keep the skills of the team, and refuse to overwrite changes that are not committed.
+# The skills command must bring the guides, skills and hooks of a new project to an existing one, named after
+# its solution, keep the skills, hooks and settings of the team, and refuse to overwrite changes that are not committed.
 check_skills() (
   package="$1"
   expected="$work/expected/Skills.App"
   scaffolds() { npx --yes --package "$package" scaffolds "$@"; }
   # message, then the paths to commit
   commit() { git add -- "${@:2}" && git -c user.name=t -c user.email=t@t commit -qm "$1"; }
+  same_json() { node -e 'const [a, b] = process.argv.slice(1).map((f) => JSON.stringify(JSON.parse(require("fs").readFileSync(f, "utf8")))); process.exit(a === b ? 0 : 1)' "$@"; }
   dotnet new dotnet-vsa -n Skills.App -o "$expected" --debug:custom-hive "$hive" >/dev/null || exit 1
   mkdir skills-project && cd skills-project || exit 1
   refuses "uses Git" scaffolds skills dotnet-vsa || exit 1
@@ -124,13 +125,34 @@ check_skills() (
   # Changes in other files do not stop it, before or after the first install.
   echo "Work in progress" >Unrelated.cs
   scaffolds skills dotnet-vsa || exit 1
+  diff -r "$expected/.claude/hooks" .claude/hooks || exit 1
+  same_json "$expected/.claude/settings.json" .claude/settings.json || { echo "The settings differ from a new project"; exit 1; }
   commit skills . || exit 1
   echo "More work" >>Unrelated.cs
   # It replaces its own files, removing what is gone from a skill, and keeps the skills of the team.
   mkdir .claude/skills/team-skill && echo "Ours" >.claude/skills/team-skill/SKILL.md
   echo "Old" >AGENTS.md && echo "Old" >.claude/skills/vsa-cqrs/removed.md
+  # The team has its own hook and settings, and an old copy of a template hook.
+  echo "exit 0" >.claude/hooks/team.sh && echo "Old" >.claude/hooks/before-edit.sh
+  node -e '
+    const fs = require("fs"), file = ".claude/settings.json", settings = JSON.parse(fs.readFileSync(file, "utf8"));
+    settings.permissions = { allow: ["Bash(ls)"] };
+    settings.hooks.PreToolUse.unshift({ matcher: "Read", hooks: [{ type: "command", command: "bash .claude/hooks/team.sh" }] });
+    // A team hook next to a template hook in one entry, and one whose name starts like a template hook.
+    settings.hooks.PostToolUse[0].hooks.push({ type: "command", command: "bash .claude/hooks/after-edit.sh.bak" });
+    fs.writeFileSync(file, JSON.stringify(settings));' || exit 1
   commit old .claude AGENTS.md || exit 1 # Unrelated.cs stays uncommitted
   scaffolds skills dotnet-vsa || exit 1
+  diff "$expected/.claude/hooks/before-edit.sh" .claude/hooks/before-edit.sh || exit 1
+  [ -f .claude/hooks/team.sh ] || { echo "A hook of the team was deleted"; exit 1; }
+  node -e '
+    const fs = require("fs"), read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+    const [template, project] = [read(process.argv[1]), read(".claude/settings.json")];
+    const commands = (settings) => Object.values(settings.hooks).flat().flatMap((entry) => entry.hooks.map((hook) => hook.command));
+    const ours = commands(project), expected = [...commands(template), "bash .claude/hooks/team.sh", "bash .claude/hooks/after-edit.sh.bak"].sort();
+    if (JSON.stringify(ours.sort()) !== JSON.stringify(expected)) throw new Error(`Hooks: ${ours.join(", ")}`);
+    if (project.permissions?.allow?.[0] !== "Bash(ls)") throw new Error("The permissions of the team were lost");' \
+    "$expected/.claude/settings.json" || exit 1
   for path in AGENTS.md CLAUDE.md GEMINI.md docs/conventions.md; do
     cmp "$expected/$path" "$path" || exit 1
   done
@@ -149,6 +171,13 @@ check_skills() (
   refuses "Git ignores" scaffolds skills dotnet-vsa || exit 1
   [ -f .claude/skills/vsa-api/notes.md ] || { echo "An ignored file was deleted"; exit 1; }
   rm .gitignore .claude/skills/vsa-api/notes.md
+  # Settings that are not JSON are not overwritten.
+  cp .claude/settings.json "$work/settings.json" && echo "{" >.claude/settings.json && commit broken .claude || exit 1
+  refuses "not valid JSON" scaffolds skills dotnet-vsa || exit 1
+  [ "$(cat .claude/settings.json)" = "{" ] || { echo "Settings that are not JSON were overwritten"; exit 1; }
+  echo '{ "hooks": { "Stop": {} } }' >.claude/settings.json && commit odd .claude || exit 1
+  refuses "shape of Claude Code settings" scaffolds skills dotnet-vsa || exit 1
+  cp "$work/settings.json" .claude/settings.json && commit fixed .claude || exit 1
   # The name comes from --name when there is no single solution file, and the options are checked.
   rm Skills.App.slnx
   refuses "--name" scaffolds skills dotnet-vsa || exit 1
@@ -169,6 +198,7 @@ check_react_skills() (
     cmp "$work/expected/acme-web/$path" "$path" || exit 1
   done
   diff -r "$work/expected/acme-web/.claude/skills" .claude/skills || exit 1
+  diff -r "$work/expected/acme-web/.claude/hooks" .claude/hooks || exit 1
   [ -d .claude/skills/nextjs-16 ] || { echo "react-next has no nextjs-16 skill"; exit 1; }
   (cd "$work/expected" && node "$repo/packaging/create.js" react-spa acme-spa-skills >/dev/null) || exit 1
   [ ! -d "$work/expected/acme-spa-skills/.claude/skills/nextjs-16" ] || { echo "react-spa got a Next.js skill"; exit 1; }
