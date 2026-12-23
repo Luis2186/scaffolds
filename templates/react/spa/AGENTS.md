@@ -34,7 +34,7 @@ Adding or changing a feature touches one folder. A screen does not need search e
 
 ## Rules
 
-- A feature never imports another feature. When two need the same code, move it to `src/shared`. oxlint checks it (`project/feature-boundaries`, in `lint-rules/`).
+- A feature never imports another feature or `src/app`. When two need the same code, move it to `src/shared`. oxlint checks it (`project/feature-boundaries`, in `lint-rules/`).
 - `src/shared` never imports a feature or `src/app`. oxlint checks it.
 - Repeat twice before sharing. Move code to `src/shared` when it is truly general, not because it looks similar.
 - Environment variables start with `VITE_`, are public in the browser, and never hold a secret.
@@ -43,6 +43,8 @@ Adding or changing a feature touches one folder. A screen does not need search e
 
 | Task | Skill |
 |---|---|
+| Where each file goes, containers and presentational components | `react-architecture` (this project uses `src/features` and `src/shared` as described above) |
+| Routes, loaders, lazy and protected routes | `react-router` |
 | Components, hooks, the React Compiler | `react-19` |
 | Types | `typescript` |
 | Styles and the theme | `tailwind-4` |
@@ -53,6 +55,10 @@ Adding or changing a feature touches one folder. A screen does not need search e
 | Component and unit tests | `vitest` |
 | End-to-end tests | `playwright` |
 | Visual design and usability | `frontend-design`, `ui-ux-design-pro` |
+| Keyboard, screen readers, contrast | `accessibility` |
+| XSS, the CSP, tokens and the session | `frontend-security` |
+| Error reporting and Web Vitals | `frontend-observability` |
+| The API client generated from the OpenAPI document | `api-contract` |
 | Dependencies and their security | `pnpm-security` |
 | Dockerfile | `docker` |
 | CI workflows | `github-actions` |

@@ -32,6 +32,8 @@ createTester().run("feature-boundaries", rule, {
     bad('export * from "../orders/x";', feature("home"), "feature"),
     bad('const page = import("../orders/x");', feature("home"), "feature"),
     bad('import { x } from "../orders/x";', "C:\\project\\src\\features\\home\\page.tsx", "feature"),
+    bad('import { x } from "../../app/router";', feature("home"), "app"),
+    bad('import { x } from "@/app/router";', feature("home"), "app"),
     bad('import { x } from "../../features/home/x";', shared, "shared"),
     bad('import { x } from "../../app/router";', shared, "shared"),
     bad('import { x } from "@/app/router";', shared, "shared"),
