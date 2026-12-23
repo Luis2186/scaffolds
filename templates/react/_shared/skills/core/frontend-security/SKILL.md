@@ -22,7 +22,7 @@ Supply chain is `pnpm-security`. The server side of cookies, JWT, CORS and antif
 - Never put a secret in code or env: `VITE_*` and `NEXT_PUBLIC_*` are public in the bundle.
 - Never `dangerouslySetInnerHTML`, `innerHTML` or `eval` with untrusted data. If HTML is required, sanitize with DOMPurify first.
 - Never turn a user value into `href`, `src` or `window.location` without allowing only `https:`, `http:` or `mailto:`.
-- A return URL after login must resolve to the app's own origin: parse it with `new URL(value, window.location.origin)` and compare origins (`safeReturnPath` in `references/xss-csp.md`). Never check it with `startsWith` or a regex; browsers drop tabs and line breaks and read `\` as `/`.
+- A return URL after login must resolve to the app's own origin: parse it with `new URL(value, window.location.origin)` and compare origins (`safeReturnPath` in `references/xss-csp.md`). A text check alone (`startsWith`, a regex) is not enough: browsers drop tabs and line breaks and read `\` as `/`.
 - Never `unsafe-inline` or `unsafe-eval` in production `script-src`. Do not weaken the CSP to fix a blocked script: fix the script.
 - When a cookie authenticates, every state-changing request carries a CSRF defense (see references). `SameSite` alone is not enough.
 - Parse every API response with Zod; never trust its shape.
