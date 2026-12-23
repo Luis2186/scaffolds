@@ -17,11 +17,13 @@ export function safeHref(value: string): string {
   return allowed.includes(url.protocol) ? url.href : "#";
 }
 // Parse instead of matching text: browsers drop tabs and line breaks and read a backslash as "/",
-// so "/\evil.example" or "/<tab>/evil.example" lead to another origin.
+// so "/\evil.example" or "/<tab>/evil.example" lead to another origin. Dot segments can also
+// normalize "/.//evil.example" to the path "//evil.example", so the rebuilt path is checked too.
 export function safeReturnPath(value: string | null): string {
   if (value === null || !value.startsWith("/")) return "/";
   const url = new URL(value, window.location.origin);
-  return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  return url.origin === window.location.origin && !path.startsWith("//") ? path : "/";
 }
 ```
 
