@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/Luis2186/scaffolds/compare/v0.4.0...v0.4.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **react:** allow style attributes in the Next.js production policy ([#15](https://github.com/Luis2186/scaffolds/issues/15)) ([a554693](https://github.com/Luis2186/scaffolds/commit/a554693853eec6b7e2b66ad69807a6f370eac6ff))
+
 ## [0.4.0](https://github.com/Luis2186/scaffolds/compare/v0.3.0...v0.4.0) (2026-12-23)
 
 
