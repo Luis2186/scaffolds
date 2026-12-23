@@ -12,10 +12,15 @@ path="$(json_path file_path)"
 
 case "$path" in
   *.ts | *.tsx | *.js | *.mjs | *.cjs)
-    # The oxlint the project installed, whatever its package manager. A project without it is not checked here.
+    # The oxlint the project installed, whatever its package manager: the nearest one above the file, because the
+    # frontend can be in its own folder. A project without it is not checked here.
     # A file that the config ignores is not an error (--no-error-on-unmatched-pattern).
-    [ -x "$root/node_modules/.bin/oxlint" ] || exit 0
-    if ! output="$(cd "$root" && node_modules/.bin/oxlint --deny-warnings --no-error-on-unmatched-pattern "$path" 2>&1)"; then
+    folder="${path%/*}"
+    until [ -x "$folder/node_modules/.bin/oxlint" ]; do
+      [[ "$folder" == "$root" || "$folder" != */* ]] && exit 0
+      folder="${folder%/*}"
+    done
+    if ! output="$(cd "$folder" && node_modules/.bin/oxlint --deny-warnings --no-error-on-unmatched-pattern "$path" 2>&1)"; then
       block "oxlint found problems in $path. Fix them now:" "$(printf '%s\n' "$output" | tail -n 40)"
     fi
     ;;
