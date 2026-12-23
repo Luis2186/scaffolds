@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Luis2186/scaffolds/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **skills:** add the missing React and .NET skills ([#13](https://github.com/Luis2186/scaffolds/issues/13)) ([b7a7959](https://github.com/Luis2186/scaffolds/commit/b7a7959026c505985b537df430031982a4686899))
+
 ## [0.3.0](https://github.com/Luis2186/scaffolds/compare/v0.2.0...v0.3.0) (2026-12-22)
 
 
