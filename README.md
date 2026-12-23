@@ -28,6 +28,22 @@ pnpm config set dlx-cache-max-age 0 --global
 
 Each `pnpm dlx` then downloads again, which takes a few more seconds. To skip the copy for a single run instead, use `pnpm --config.dlx-cache-max-age=0 dlx github:Luis2186/scaffolds list`.
 
+### A backend and a frontend in one project
+
+Add `--web react-spa` to any .NET template:
+
+```bash
+pnpm dlx github:Luis2186/scaffolds dotnet-clean Acme.Ads --web react-spa
+```
+
+The API is in `backend/` and the React application in `frontend/`, each with the structure, rules and tests of its template. They work as one application:
+
+- in development, one command starts the database, the API and the frontend, and the browser sees one origin, so there is no CORS;
+- `dotnet publish` builds the frontend and includes it: one application to deploy, wherever ASP.NET Core runs;
+- one repository, one version and one CI, which also tests the published application in a browser.
+
+It needs Node.js and pnpm besides the .NET SDK. `scaffolds skills` does not support these projects yet.
+
 ### Without Node.js
 
 Download the template from the [latest release](https://github.com/Luis2186/scaffolds/releases/latest). The .NET templates have one file each:
@@ -143,6 +159,7 @@ The example does the same in the four templates and passes the same HTTP tests, 
 ```text
 templates/<technology>/<name>/    One template. templates/dotnet/clean is dotnet-clean
 templates/<technology>/_shared/   What every project of that technology gets
+templates/fullstack/              What a project with --web adds to its two templates. packaging/fullstack.js joins them
 skills/                           Skills installed once per person, not copied into projects
 packaging/                        The command that creates projects, and the installable files
 scripts/                          Test, pack, and install or refresh skills

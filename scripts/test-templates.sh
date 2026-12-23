@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Generates a clean project and a --sample project from each .NET template, builds them, runs their tests
 # and checks their migrations. Generates each React template and runs its lint, types, tests and build.
+# Joins every .NET template with the React frontend, and tests one of those projects as a published application.
 # Needs Docker, Node.js and pnpm.
-# Usage: scripts/test-templates.sh [.NET template folder or React template name...]   JOBS=2 limits the parallel runs (default 4).
+# Usage: scripts/test-templates.sh [.NET template folder, React template name or fullstack...]   JOBS=2 limits the parallel runs (default 4).
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 repo="$PWD"
@@ -13,7 +14,7 @@ command -v cygpath >/dev/null && work="$(cygpath -m "$work")"
 hive="$work/hive"
 trap 'rm -rf "$work"' EXIT
 
-[ $# -gt 0 ] || set -- layered clean vsa modular react-spa react-next
+[ $# -gt 0 ] || set -- layered clean vsa modular react-spa react-next fullstack
 # Test the packages, because they are what people install.
 bash scripts/pack-templates.sh "$work/packages" >"$work/pack.log" 2>&1 || { cat "$work/pack.log"; exit 1; }
 for package in "$work"/packages/*.nupkg; do
@@ -73,6 +74,38 @@ check_react() {
   pnpm exec playwright install chromium && CI=1 pnpm e2e
 }
 
+# A project with a backend and a frontend: every .NET template must build with the frontend, and one of them, with
+# its example, must pass its own checks and work in a browser once published.
+check_fullstack() {
+  local template name out leftovers
+  mkdir "$work/fullstack" && cd "$work/fullstack" || return 1
+  for template in layered clean modular vsa; do
+    name="Acme.Full.$template"
+    out="$work/fullstack/$name"
+    node "$repo/packaging/create.js" "dotnet-$template" "$name" --web react-spa $([ "$template" != vsa ] || echo --sample) || return 1
+    leftovers="$(grep -rnE 'App\.Template|app[-_]template' "$out" --exclude-dir=.claude; find "$out" -type d -empty)"
+    [ -z "$leftovers" ] || { echo "LEFTOVER $leftovers"; return 1; }
+    [ "$(node -p 'require(process.argv[1]).name' "$out/frontend/package.json")" = "acme-full-$template" ] || { echo "error: wrong name in package.json"; return 1; }
+    dotnet build "$out/backend/src/$name.Api" --nologo -v quiet || return 1
+  done
+  cd "$out" || return 1
+  bash backend/scripts/run-tests.sh && bash scripts/check-frontend.sh || return 1
+  pnpm --dir frontend exec playwright install chromium && CI=1 bash scripts/e2e.sh
+}
+
+# templates/fullstack writes these files by hand, with pieces of both technologies: each piece must still be theirs.
+check_fullstack_sources() {
+  local line sources=(templates/dotnet/_shared/root templates/react/_shared/root templates/react/spa/Dockerfile)
+  while read -r line; do
+    grep -rqF -- "$line" "${sources[@]}" || { echo "templates/fullstack has a version that no template uses: $line"; return 1; }
+  done < <(grep -rhoE 'uses: .*|FROM [^ ]+|node-version: .*|dotnet-version: .*|pnpm audit .*|dotnet restore .*' \
+    templates/fullstack/.github templates/fullstack/Dockerfile | sort -u)
+  # The same Content-Security-Policy as the frontend alone.
+  [ "$(grep -oE "[a-z-]+ '(self|none)'( data:)?" templates/react/spa/nginx/headers.conf | sort)" = \
+    "$(grep -oE "[a-z-]+ '(self|none)'( data:)?" templates/fullstack/backend/src/App.Template.Api/Hosting/FrontendExtensions.cs | sort)" ] ||
+    { echo "The Content-Security-Policy of templates/fullstack and templates/react/spa differ"; return 1; }
+}
+
 # Some files are the same for every technology. They are copies, because each .NET package must be complete.
 check_shared() {
   local file section='/^## Versions and GitHub/,/^## Documentation/p'
@@ -99,7 +132,7 @@ check_shared() {
 # The Claude Code hooks: each one refuses what it must and lets the rest through.
 bash scripts/test-hooks.sh || exit 1
 
-if check_shared >"$work/shared.log" 2>&1; then
+if check_shared >"$work/shared.log" 2>&1 && check_fullstack_sources >>"$work/shared.log" 2>&1; then
   echo "PASS shared files"
 else
   echo "FAIL shared files: they differ between technologies"
@@ -244,6 +277,16 @@ check_command() {
     (cd "$work/expected" && node "$root/packaging/create.js" "$template" "$name" >/dev/null) || return 1
     diff -r "$work/expected/$name" "$name" || return 1
   done
+  # The package must also have every file of a project with a backend and a frontend.
+  npx --yes --package "$package" scaffolds dotnet-clean App.Joined --web react-spa || return 1
+  (cd "$work/expected" && node "$root/packaging/create.js" dotnet-clean App.Joined --web react-spa >/dev/null) || return 1
+  diff -r "$work/expected/App.Joined" App.Joined || return 1
+  refuses "adds a frontend to a .NET template" node "$root/packaging/create.js" react-spa acme-x --web react-spa || return 1
+  refuses "cannot be the frontend" node "$root/packaging/create.js" dotnet-clean App.X --web react-next || return 1
+  refuses "There is no template" node "$root/packaging/create.js" dotnet-clean App.X --web other || return 1
+  refuses "with a frontend" node "$root/packaging/create.js" dotnet-clean App.1x_2.__ --web react-spa || return 1
+  refuses "Write 'scaffolds skills" node "$root/packaging/create.js" skills dotnet-clean --web react-spa || return 1
+  [ ! -e App.X ] && [ ! -e acme-x ] || { echo "A refused project was created"; return 1; }
   refuses "has no example" npx --yes --package "$package" scaffolds react-spa acme-other --sample || return 1
   refuses "is not a valid name" npx --yes --package "$package" scaffolds react-spa Acme.Other || return 1
   [ ! -e acme-other ] && [ ! -e Acme.Other ] || { echo "A refused project was created"; return 1; }
@@ -266,14 +309,15 @@ else
 fi
 
 run() {
-  local id="$1-$2"
+  local id="$1-$2" command=(check_react "$2")
+  [ "$2" != fullstack ] || command=(check_fullstack)
   if [ "$1" = react ]; then
-    if (check_react "$2") >"$work/$id.log" 2>&1; then
+    if ("${command[@]}") >"$work/$id.log" 2>&1; then
       # Vitest colors its summary even in a log, so the codes are removed before counting.
-      echo "PASS $2 ($(sed 's/\x1b\[[0-9;]*m//g' "$work/$id.log" | grep -oE 'Tests +[0-9]+ passed|^ +[0-9]+ passed \(' | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n }') tests)"
+      echo "PASS $2 ($(sed 's/\x1b\[[0-9;]*m//g' "$work/$id.log" | grep -oE 'Tests +[0-9]+ passed|^ +[0-9]+ passed \(|Total: [0-9]+' | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n }') tests)"
     else
       echo "FAIL $2"
-      grep -E 'error|Error|✘|failed|LEFTOVER' "$work/$id.log" | sort -u | head -30
+      grep -E 'error|Error|✘|failed|LEFTOVER|\[FAIL\]' "$work/$id.log" | sort -u | head -30
       touch "$work/failed"
     fi
     return
@@ -289,7 +333,7 @@ run() {
 
 # GitHub runners also need the system libraries of the browser. They are installed once, before the React
 # projects run in parallel, because two package installs at the same time fail on the lock of apt.
-if [ -n "${GITHUB_ACTIONS:-}" ] && [[ " $* " == *" react-"* ]]; then
+if [ -n "${GITHUB_ACTIONS:-}" ] && [[ " $* " == *" react-"* || " $* " == *" fullstack "* ]]; then
   # check_shared makes sure every React template uses this same version.
   playwright="$(node -p 'require(process.argv[1]).devDependencies["@playwright/test"]' "$repo/templates/react/spa/package.json")"
   npx --yes "playwright@$playwright" install-deps chromium >"$work/browser-deps.log" 2>&1 ||
@@ -298,7 +342,7 @@ fi
 
 for template in "$@"; do
   variants=(clean sample)
-  [[ "$template" != react-* ]] || { variants=("$template"); template=react; }
+  [[ "$template" != react-* && "$template" != fullstack ]] || { variants=("$template"); template=react; }
   for variant in "${variants[@]}"; do
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do wait -n; done
     run "$template" "$variant" &

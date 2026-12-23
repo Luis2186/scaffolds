@@ -1,5 +1,6 @@
 {
   "order": 1,
   "useWhen": "A panel or back office behind a login, where search engines do not matter",
-  "skills": ["core", "spa"]
+  "skills": ["core", "spa"],
+  "joinsBackend": true
 }
