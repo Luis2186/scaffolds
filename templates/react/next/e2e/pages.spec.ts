@@ -42,3 +42,18 @@ test("search engines find the sitemap", async ({ request }) => {
   expect(robots).toContain("/sitemap.xml");
   expect(sitemapFound).toBe(true);
 });
+
+test("the policy allows style attributes and blocks style elements", async ({ page }) => {
+  await page.goto("/");
+
+  // next/image and the style prop reach the browser as style attributes in the HTML of the server.
+  const styles = await page.evaluate(() => {
+    const box = document.createElement("div");
+    box.innerHTML = '<p style="position: absolute">Text</p><style>p { opacity: 0.5 }</style>';
+    document.body.append(box);
+    const { position, opacity } = getComputedStyle(box.querySelector("p") ?? box);
+    return { position, opacity };
+  });
+
+  expect(styles).toEqual({ position: "absolute", opacity: "1" });
+});

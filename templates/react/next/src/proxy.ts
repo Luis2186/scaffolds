@@ -8,6 +8,9 @@ export function contentSecurityPolicy(nonce: string, development = process.env.N
     // In development React needs eval to rebuild the call stacks of errors.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
     `style-src 'self'${development ? " 'unsafe-inline'" : ""}`,
+    // next/image and the style prop send style attributes, which cannot carry a nonce. This allows only
+    // attributes: a style element or a stylesheet from elsewhere is still blocked.
+    "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
     // Add the origin of your API here when the browser calls one.
