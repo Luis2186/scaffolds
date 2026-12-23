@@ -119,6 +119,13 @@ expect 2 after-edit "a C# file whose project does not build" "$(write "$p/src/Ap
 echo 0 >"$work/tool"
 expect 0 after-edit "a TypeScript file that oxlint accepts" "$(write "$p/src/a.ts" "x")"
 expect 0 after-edit "a C# file whose project builds" "$(write "$p/src/Api/Things/Thing.cs" "x")"
+# A repository with its parts in folders: the nearest oxlint above the file, run from its own folder.
+mkdir -p "$p/frontend/node_modules/.bin" "$p/frontend/src"
+printf '#!/usr/bin/env bash\necho "oxlint in ${PWD##*/}" >>%s/calls\nexit 1\n' "$work" >"$p/frontend/node_modules/.bin/oxlint"
+chmod +x "$p/frontend/node_modules/.bin/oxlint"
+expect 2 after-edit "a TypeScript file of a part with its own oxlint" "$(write "$p/frontend/src/a.ts" "x")"
+grep -qxF "oxlint in frontend" "$work/calls" || { echo "FAIL oxlint did not run in the folder of its part"; failed=1; }
+rm -r "$p/frontend"
 rm -r "$p/node_modules"
 echo 1 >"$work/tool"
 expect 0 after-edit "a project that has not installed oxlint" "$(write "$p/src/a.ts" "x")"
@@ -181,6 +188,28 @@ fake "$work/bin/yarn" "tests failed"
 echo "export const a = 3;" >"$p/src/a.ts"
 expect 2 before-stop "yarn runs the test script" "$stop"
 called "yarn run test"
+
+# A repository with its parts in folders: only the checks of the parts that changed.
+rm "$p/yarn.lock" "$p/package.json"
+mkdir -p "$p/backend/scripts" "$p/frontend/src"
+echo 'echo "backend tests in ${PWD##*/}" >>'"$work/calls" >"$p/backend/scripts/run-tests.sh"
+printf '{ "scripts": { "lint": "oxlint" } }\n' >"$p/frontend/package.json" && touch "$p/frontend/pnpm-lock.yaml"
+(cd "$p" && git -c core.autocrlf=false add . && git -c user.name=t -c user.email=t@t -c core.autocrlf=false commit -qm parts)
+echo 0 >"$work/tool" && : >"$work/calls"
+echo "class Order {}" >"$p/backend/Order.cs"
+expect 0 before-stop "a change in the backend" "$stop"
+[ "$(cat "$work/calls")" = "backend tests in backend" ] || { echo "FAIL a backend change must run only the backend checks"; cat "$work/calls"; failed=1; }
+echo 1 >"$work/tool" && : >"$work/calls"
+echo "export const a = 1;" >"$p/frontend/src/a.ts"
+expect 2 before-stop "a change in both parts, and the frontend fails" "$stop"
+called "backend tests in backend" && called "pnpm run lint"
+# The name of a folder is text, not a pattern.
+rm -r "$p/frontend" && mv "$p/backend" "$p/c++ (\$HOME)" && mkdir "$p/cXapp"
+(cd "$p" && git -c core.autocrlf=false add -A . && git -c user.name=t -c user.email=t@t -c core.autocrlf=false commit -qm names)
+: >"$work/calls"
+echo "class Order { int Id; }" >"$p/c++ (\$HOME)/Order.cs"
+expect 0 before-stop "a change in a folder with symbols in its name" "$stop"
+called "backend tests in c++ (\$HOME)"
 
 rm -rf "$p/.git"
 expect 0 before-stop "a folder without Git" "$stop"

@@ -9,7 +9,8 @@ cd "$root" || exit 0
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 changes="$(git status --porcelain --untracked-files=all)"
-printf '%s\n' "$changes" | grep -qE '\.(cs|csproj|props|slnx|ts|tsx|js|mjs|cjs|json|css)"?$' || exit 0
+code='\.(cs|csproj|props|targets|slnx|ts|tsx|js|mjs|cjs|json|css)"?$'
+printf '%s\n' "$changes" | grep -qE "$code" || exit 0
 
 # A fingerprint of the working tree: changed files, their diff and the content of new files.
 state="$({
@@ -26,24 +27,38 @@ if printf '%s' "$input" | grep -qE '"stop_hook_active"[[:space:]]*:[[:space:]]*t
   exit 0
 fi
 
-# The checks of the project: its lint, typecheck and test scripts, with its package manager; or its .NET tests.
-if [ -f package.json ]; then
-  runner="npm run"
-  [ -f yarn.lock ] && runner="yarn run"
-  [ -f pnpm-lock.yaml ] && runner="pnpm run"
-  scripts="$(node -e 'const s = JSON.parse(require("fs").readFileSync("package.json", "utf8")).scripts ?? {};
-    console.log(["lint", "typecheck", "test"].filter((name) => typeof s[name] === "string").join(" "))' 2>/dev/null)"
-  checks=""
-  for script in $scripts; do checks="${checks:+$checks && }$runner $script"; done
-  [ -n "$checks" ] || exit 0
-elif [ -f scripts/run-tests.sh ]; then
-  checks="bash scripts/run-tests.sh"
-else
-  # dotnet test needs to know which solution: with none, or several, there is nothing certain to run.
-  mapfile -t solutions < <(compgen -G "*.sln"; compgen -G "*.slnx")
-  [ "${#solutions[@]}" = 1 ] || exit 0
-  checks="dotnet test \"${solutions[0]}\""
+# The checks of a folder: its lint, typecheck and test scripts, with its package manager; or its .NET tests.
+checks_of() (
+  cd "$1" || exit 0
+  if [ -f package.json ]; then
+    runner="npm run"
+    [ -f yarn.lock ] && runner="yarn run"
+    [ -f pnpm-lock.yaml ] && runner="pnpm run"
+    scripts="$(node -e 'const s = JSON.parse(require("fs").readFileSync("package.json", "utf8")).scripts ?? {};
+      console.log(["lint", "typecheck", "test"].filter((name) => typeof s[name] === "string").join(" "))' 2>/dev/null)"
+    checks=""
+    for script in $scripts; do checks="${checks:+$checks && }$runner $script"; done
+    printf '%s' "$checks"
+  elif [ -f scripts/run-tests.sh ]; then
+    printf 'bash scripts/run-tests.sh'
+  else
+    # dotnet test needs to know which solution: with none, or several, there is nothing certain to run.
+    mapfile -t solutions < <(compgen -G "*.sln"; compgen -G "*.slnx")
+    [ "${#solutions[@]}" = 1 ] && printf 'dotnet test "%s"' "${solutions[0]}"
+  fi
+)
+
+checks="$(checks_of .)"
+if [ -z "$checks" ] && [ ! -f package.json ]; then
+  # The parts of the project are in folders, such as backend and frontend: check the ones that changed.
+  for folder in */; do
+    folder="${folder%/}"
+    git status --porcelain --untracked-files=all -- ":(literal)$folder" | grep -qE "$code" || continue
+    part="$(checks_of "$folder")"
+    [ -z "$part" ] || checks="${checks:+$checks && }(cd $(printf '%q' "$folder") && $part)"
+  done
 fi
+[ -n "$checks" ] || exit 0
 
 if output="$(bash -c "$checks" 2>&1)"; then
   printf '%s\n' "$state" >"$git_dir/claude-checks-passed"

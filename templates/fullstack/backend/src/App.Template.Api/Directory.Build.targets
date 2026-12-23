@@ -1,0 +1,18 @@
+<Project>
+  <!-- dotnet publish builds the frontend and puts it in wwwroot, so the result is one application.
+       -p:BuildFrontend=false uses the frontend/dist that already exists, as the Dockerfile does. -->
+  <PropertyGroup>
+    <BuildFrontend Condition="'$(BuildFrontend)' == ''">true</BuildFrontend>
+    <FrontendFolder>$(MSBuildThisFileDirectory)../../../frontend/</FrontendFolder>
+  </PropertyGroup>
+
+  <Target Name="PublishFrontend" AfterTargets="ComputeFilesToPublish">
+    <Exec Condition="'$(BuildFrontend)' == 'true'" WorkingDirectory="$(FrontendFolder)" Command="pnpm install --frozen-lockfile" />
+    <Exec Condition="'$(BuildFrontend)' == 'true'" WorkingDirectory="$(FrontendFolder)" Command="pnpm build" />
+    <Error Condition="!Exists('$(FrontendFolder)dist/index.html')" Text="There is no frontend/dist/index.html to publish. Build the frontend first." />
+    <ItemGroup>
+      <FrontendFile Include="$(FrontendFolder)dist/**" />
+      <ResolvedFileToPublish Include="@(FrontendFile)" RelativePath="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="Always" />
+    </ItemGroup>
+  </Target>
+</Project>

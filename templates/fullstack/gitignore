@@ -1,0 +1,4 @@
+# What each part ignores is in backend/.gitignore and frontend/.gitignore.
+artifacts/
+.env
+.codegraph/
