@@ -335,6 +335,8 @@ run() {
   else
     echo "FAIL $id"
     grep -E 'error|\[FAIL\]|LEFTOVER|Failed: [1-9]|hanges have' "$work/$id.log" | sort -u | head -30
+    # The reason of each failed test comes after its name.
+    grep -A 12 '\[FAIL\]' "$work/$id.log" | head -60
     touch "$work/failed"
   fi
 }

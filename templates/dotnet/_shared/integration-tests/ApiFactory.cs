@@ -24,7 +24,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Every log event the API writes.</summary>
     public CapturedLogs Logs { get; } = new();
 
-    public async ValueTask InitializeAsync() => await _postgres.StartAsync();
+    public async ValueTask InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        // Starts the API here, once. The test classes run in parallel, and each one would start its own the first time it
+        // asks for a client: several would migrate the empty database at the same time, and sometimes one would fail.
+        _ = Server;
+    }
 
     public override async ValueTask DisposeAsync()
     {
