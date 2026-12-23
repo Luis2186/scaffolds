@@ -16,8 +16,12 @@ export function safeHref(value: string): string {
   const allowed = ["https:", "http:", "mailto:"];
   return allowed.includes(url.protocol) ? url.href : "#";
 }
+// Parse instead of matching text: browsers drop tabs and line breaks and read a backslash as "/",
+// so "/\evil.example" or "/<tab>/evil.example" lead to another origin.
 export function safeReturnPath(value: string | null): string {
-  return value !== null && /^\/(?![/\\])/.test(value) ? value : "/";
+  if (value === null || !value.startsWith("/")) return "/";
+  const url = new URL(value, window.location.origin);
+  return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
 }
 ```
 

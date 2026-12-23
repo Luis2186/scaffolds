@@ -18,7 +18,7 @@ metadata:
 ## Hard Rules
 
 - Imports flow one way: `shared` -> `features` -> `app`. A feature never imports another feature; `src/shared` never imports `src/features` or `src/app`. `project/feature-boundaries` fails the build; never disable it.
-- New code starts inside its feature. A feature never imports another feature, so when a second feature needs the code, copy it (`AGENTS.md`: repeat twice before sharing) unless it is truly general; on the third copy, move it to `src/shared`.
+- New code starts inside its feature. A feature never imports another feature, so when a second feature needs the code, copy it (`AGENTS.md`: repeat twice before sharing); on the third copy, move it to `src/shared`. Only code that is truly general (generic UI, a helper that names no feature) may move on the second use.
 - `src/shared` holds no domain logic: no feature names, no business rules, no feature query keys.
 - Create only the subfolders a feature needs now (`components/`, `hooks/`, `api/`). No empty folders, no placeholder files.
 - No barrel `index.ts` files. Import the file that defines the symbol, so lazy routes keep their own chunk and cycles stay visible.

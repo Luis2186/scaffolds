@@ -45,7 +45,7 @@ The guard lives in `src/app/` because it composes a feature: a feature must not 
 ## Rules
 
 - The loader runs before the child renders, so protected pages never flash.
-- After login, `redirect(safeNext)` where `safeNext` passes `next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")`, else `/`. Browsers read `/\evil.example` as `//evil.example`, so a backslash anywhere is refused (`frontend-security`).
+- After login, `redirect(safeReturnPath(next))`: it keeps the target only when it resolves to the app's own origin, else `/`. Take `safeReturnPath` from `frontend-security` (`references/xss-csp.md`); a text check misses `/\evil.example` and a tab between the slashes.
 - On logout: clear the session query (`queryClient.removeQueries`/`clear`) and `navigate("/login")`.
 - A 401 from any API call: clear the session and redirect to login once, from the HTTP client or `QueryCache` `onError`.
 - Role-based UI: hide links by role from the session data; the route still needs an API-enforced check.

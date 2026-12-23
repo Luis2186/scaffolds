@@ -83,7 +83,7 @@ check_shared() {
     file="${file#templates/react/_shared/root/}"
     cmp "templates/dotnet/_shared/root/$file" "templates/react/_shared/root/$file" || return 1
   done
-  # A skill that both technologies ship (docker, github-actions, api-contract) is one skill, kept identical.
+  # Every core skill that both technologies ship is one skill, kept identical.
   local skill
   for skill in templates/react/_shared/skills/core/*/; do
     skill="$(basename "$skill")"

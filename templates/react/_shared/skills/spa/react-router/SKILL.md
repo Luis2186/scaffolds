@@ -21,7 +21,7 @@ Mode is data mode: `createBrowserRouter` + `RouterProvider`. Never apply framewo
 - Every page route uses `lazy` with a dynamic import of the feature's page. Layouts and the error boundary stay eager.
 - Keep the root `ErrorBoundary` (`route-error.tsx`) and the `path: "*"` not-found route. Never render `error.stack` or messages to people; report or log them.
 - Guards are loader/middleware redirects on one layout route that wraps protected children, never a check inside each page. Guards are UX only: the API enforces authorization (`frontend-security`).
-- Read the post-login `next` target only if it starts with a single `/` and has no backslash (`//` and `/\` are other origins); otherwise go to `/`.
+- Read the post-login `next` target through `safeReturnPath` (`frontend-security`): keep it only when it resolves to the app's own origin; otherwise go to `/`.
 - Server data goes through TanStack Query hooks, not loader data copied into state (`tanstack-query`). A loader may prefetch with `queryClient.ensureQueryData`.
 - Filter, sort, and page state lives in search params (`useSearchParams`), parsed with a Zod schema, never mirrored into `useState`.
 - After each navigation, move focus to the page `<h1>` (or the `main` landmark with `tabIndex={-1}`) and keep the title updated; React Router does not do this (`accessibility`).
