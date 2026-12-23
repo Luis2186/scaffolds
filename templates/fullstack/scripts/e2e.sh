@@ -8,8 +8,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 compose() { docker compose -p "app-template-e2e-$$" "$@"; }
 container=""
 clean_up() {
-  [ -z "$container" ] || docker rm --force --volumes "$container" >/dev/null
-  compose down --volumes >/dev/null 2>&1
+  # The result of the tests is what counts, so a problem here is only shown.
+  { [ -z "$container" ] || docker rm --force --volumes "$container" >/dev/null; } && compose --progress quiet down --volumes ||
+    echo "Could not remove the test database app-template-e2e-$$. Remove it with Docker." >&2
 }
 trap clean_up EXIT
 container="$(compose run --detach --publish 127.0.0.1::5432 postgres)"

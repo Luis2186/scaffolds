@@ -77,19 +77,27 @@ check_react() {
 # A project with a backend and a frontend: every .NET template must build with the frontend, and one of them, with
 # its example, must pass its own checks and work in a browser once published.
 check_fullstack() {
-  local template name out leftovers
+  local template name out leftovers image page tested=vsa
   mkdir "$work/fullstack" && cd "$work/fullstack" || return 1
   for template in layered clean modular vsa; do
     name="Acme.Full.$template"
     out="$work/fullstack/$name"
-    node "$repo/packaging/create.js" "dotnet-$template" "$name" --web react-spa $([ "$template" != vsa ] || echo --sample) || return 1
+    node "$repo/packaging/create.js" "dotnet-$template" "$name" --web react-spa $([ "$template" != "$tested" ] || echo --sample) || return 1
     leftovers="$(grep -rnE 'App\.Template|app[-_]template' "$out" --exclude-dir=.claude; find "$out" -type d -empty)"
     [ -z "$leftovers" ] || { echo "LEFTOVER $leftovers"; return 1; }
     [ "$(node -p 'require(process.argv[1]).name' "$out/frontend/package.json")" = "acme-full-$template" ] || { echo "error: wrong name in package.json"; return 1; }
     dotnet build "$out/backend/src/$name.Api" --nologo -v quiet || return 1
   done
-  cd "$out" || return 1
+  cd "$work/fullstack/Acme.Full.$tested" || return 1
   bash backend/scripts/run-tests.sh && bash scripts/check-frontend.sh || return 1
+  # The image is another way to publish: it must build, start and serve the page.
+  image="scaffolds-test-$$" && docker build --quiet --tag "$image" . || return 1
+  docker run --detach --name "$image" --publish 127.0.0.1::8080 \
+    --env ConnectionStrings__Default="Host=none;Database=none;Username=none;Password=postgres" "$image" || return 1
+  page="$(curl --silent --retry 20 --retry-delay 1 --retry-all-errors "http://$(docker port "$image" 8080/tcp)/customers/acme.com")"
+  docker logs "$image"
+  docker rm --force "$image" && docker rmi "$image"
+  grep -q "<title>acme-full-$tested</title>" <<<"$page" || { echo "error: the image does not serve the page: $page"; return 1; }
   pnpm --dir frontend exec playwright install chromium && CI=1 bash scripts/e2e.sh
 }
 
@@ -310,8 +318,8 @@ fi
 
 run() {
   local id="$1-$2" command=(check_react "$2")
-  [ "$2" != fullstack ] || command=(check_fullstack)
-  if [ "$1" = react ]; then
+  if [ "$1" = single ]; then
+    [ "$2" != fullstack ] || command=(check_fullstack)
     if ("${command[@]}") >"$work/$id.log" 2>&1; then
       # Vitest colors its summary even in a log, so the codes are removed before counting.
       echo "PASS $2 ($(sed 's/\x1b\[[0-9;]*m//g' "$work/$id.log" | grep -oE 'Tests +[0-9]+ passed|^ +[0-9]+ passed \(|Total: [0-9]+' | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n }') tests)"
@@ -342,7 +350,8 @@ fi
 
 for template in "$@"; do
   variants=(clean sample)
-  [[ "$template" != react-* && "$template" != fullstack ]] || { variants=("$template"); template=react; }
+  # These have one variant, with its own check.
+  [[ "$template" != react-* && "$template" != fullstack ]] || { variants=("$template"); template=single; }
   for variant in "${variants[@]}"; do
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do wait -n; done
     run "$template" "$variant" &

@@ -27,9 +27,14 @@ internal static class FrontendExtensions
     public static void UseFrontend(this WebApplication app)
     {
         // In development Vite serves the pages, and there is nothing to serve here.
-        IFileInfo page = app.Environment.WebRootFileProvider.GetFileInfo(Page);
-        if (!page.Exists)
+        IFileProvider webRoot = app.Environment.WebRootFileProvider;
+        if (!webRoot.GetFileInfo(Page).Exists)
         {
+            if (!app.Environment.IsDevelopment())
+            {
+                app.Logger.LogWarning("There are no pages to serve: {ContentRoot} has no wwwroot/index.html", app.Environment.ContentRootPath);
+            }
+
             return;
         }
 
@@ -40,7 +45,7 @@ internal static class FrontendExtensions
         // an endpoint for every address changes what the API answers to a wrong method: 404 instead of 405, and the reverse.
         app.Use((http, next) =>
         {
-            if (OpensThePage(http))
+            if (OpensThePage(http, webRoot))
             {
                 http.Request.Path = Page;
             }
@@ -52,11 +57,15 @@ internal static class FrontendExtensions
 
     private static bool IsApi(HttpRequest request) => request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
 
-    private static bool OpensThePage(HttpContext http)
+    private static bool IsAsset(HttpRequest request) => request.Path.StartsWithSegments("/assets", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A dot does not make a file: /customers/acme.com is a page. A missing asset stays a 404, never the page.</summary>
+    private static bool OpensThePage(HttpContext http, IFileProvider webRoot)
     {
         HttpRequest request = http.Request;
         bool reads = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method);
-        return reads && http.GetEndpoint() is null && !IsApi(request) && !Path.HasExtension(request.Path);
+        bool free = http.GetEndpoint() is null && !IsApi(request) && !IsAsset(request);
+        return reads && free && !webRoot.GetFileInfo(request.Path).Exists;
     }
 
     private static void AddHeaders(StaticFileResponseContext file)
@@ -69,7 +78,7 @@ internal static class FrontendExtensions
 
         // The names in /assets change with their content. The rest is checked each time, or a browser keeps asking for files
         // of an old version.
-        bool neverChanges = file.Context.Request.Path.StartsWithSegments("/assets", StringComparison.OrdinalIgnoreCase);
+        bool neverChanges = IsAsset(file.Context.Request);
         headers.CacheControl = neverChanges ? "public, max-age=31536000, immutable" : "no-cache";
     }
 }

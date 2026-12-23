@@ -41,6 +41,7 @@ public sealed class FrontendTests : IDisposable
     [Theory]
     [InlineData("/")]
     [InlineData("/customers/42")]
+    [InlineData("/customers/acme.com")]
     [InlineData("/apiary")]
     public async Task APath_OpensThePage_WithItsSecurityHeaders(string path)
     {

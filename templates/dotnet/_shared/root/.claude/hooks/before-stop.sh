@@ -55,7 +55,7 @@ if [ -z "$checks" ] && [ ! -f package.json ]; then
     folder="${folder%/}"
     git status --porcelain --untracked-files=all -- ":(literal)$folder" | grep -qE "$code" || continue
     part="$(checks_of "$folder")"
-    [ -z "$part" ] || checks="${checks:+$checks && }(cd \"$folder\" && $part)"
+    [ -z "$part" ] || checks="${checks:+$checks && }(cd $(printf '%q' "$folder") && $part)"
   done
 fi
 [ -n "$checks" ] || exit 0

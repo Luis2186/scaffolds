@@ -21,7 +21,7 @@ const windows = process.platform === 'win32';
 const start = (command, folder) => spawn(command, { ...options(folder), stdio: ['ignore', 'inherit', 'inherit'], detached: !windows });
 const running = [start('dotnet run --project src/App.Template.Api', 'backend'), start('pnpm dev', 'frontend')];
 
-// When one ends, or the person presses Ctrl+C, both stop.
+// When one ends, or the person presses Ctrl+C or closes the terminal, both stop.
 let stopping = false;
 function stopAll() {
   if (stopping) return;
@@ -37,7 +37,7 @@ function stopAll() {
     }
   }
 }
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, stopAll);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stopAll);
 for (const child of running) {
   child.on('exit', (code) => {
     if (!stopping) process.exitCode = code ?? 1;

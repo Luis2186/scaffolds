@@ -204,12 +204,12 @@ echo "export const a = 1;" >"$p/frontend/src/a.ts"
 expect 2 before-stop "a change in both parts, and the frontend fails" "$stop"
 called "backend tests in backend" && called "pnpm run lint"
 # The name of a folder is text, not a pattern.
-rm -r "$p/frontend" && mv "$p/backend" "$p/c++ (app)" && mkdir "$p/cXapp"
+rm -r "$p/frontend" && mv "$p/backend" "$p/c++ (\$HOME)" && mkdir "$p/cXapp"
 (cd "$p" && git -c core.autocrlf=false add -A . && git -c user.name=t -c user.email=t@t -c core.autocrlf=false commit -qm names)
 : >"$work/calls"
-echo "class Order { int Id; }" >"$p/c++ (app)/Order.cs"
+echo "class Order { int Id; }" >"$p/c++ (\$HOME)/Order.cs"
 expect 0 before-stop "a change in a folder with symbols in its name" "$stop"
-called "backend tests in c++ (app)"
+called "backend tests in c++ (\$HOME)"
 
 rm -rf "$p/.git"
 expect 0 before-stop "a folder without Git" "$stop"

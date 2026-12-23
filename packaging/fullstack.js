@@ -31,8 +31,9 @@ export function webName(name) {
 export function checkNames(name, web) {
   try {
     web.technology.checkName(webName(name));
-  } catch {
-    throw new UserError(`'${name}' cannot be the name of a project with a frontend. Start each part with a letter, for example Acme.Ads.`);
+  } catch (error) {
+    if (!(error instanceof UserError)) throw error;
+    throw new UserError(`'${name}' cannot be the name of a project with a frontend. ${error.message}`);
   }
 }
 
