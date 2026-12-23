@@ -78,8 +78,14 @@ export function createFullstack({ backend, web, name, sample, overlay, output = 
   ]);
   adapt(at('frontend/playwright.config.ts'), [
     [
+      'export default defineConfig({\n',
+      '// Without that database it would use, and migrate, the one of development.\n' +
+        'if (!process.env.ConnectionStrings__Default) throw new Error("Run it with: bash scripts/e2e.sh, from the root of the repository.");\n\n' +
+        'export default defineConfig({\n',
+    ],
+    [
       '// The tests run against the production build, served the way vite preview serves it.\n',
-      '// The tests run against the published application, which serves the pages and the API. scripts/e2e.sh gives it a database.\n// Its port is not the one of development, so that the tests never run against the wrong server.\n',
+      '// The tests run against the published application, which serves the pages and the API. scripts/e2e.sh gives it a database.\n',
     ],
     ['    baseURL: "http://localhost:4173",\n', '    baseURL: "http://localhost:5081",\n'],
     [
@@ -89,7 +95,11 @@ export function createFullstack({ backend, web, name, sample, overlay, output = 
         '    env: { ASPNETCORE_ENVIRONMENT: "Development", ASPNETCORE_URLS: "http://localhost:5081" },\n' +
         '    url: "http://localhost:5081/health/ready",\n',
     ],
-    ['    timeout: 120_000,\n', '    timeout: 300_000,\n'],
+    ['    reuseExistingServer: !process.env.CI,\n    timeout: 120_000,\n', '    timeout: 300_000,\n'],
+  ]);
+  adapt(at('frontend/docs/conventions.md'), [
+    ['run against the production build.', 'run against the published application, with its own database.'],
+    ['the e2e tests themselves (`pnpm e2e`)', 'the e2e tests themselves (`bash scripts/e2e.sh`, in the root of the repository)'],
   ]);
   adapt(at('frontend/AGENTS.md'), [
     ['e2e/                    Playwright tests, against the production build\n', 'e2e/                    Playwright tests, against the published application and its database\n'],

@@ -15,25 +15,32 @@ for (const [folder, command] of [
   if (status !== 0) process.exit(status ?? 1);
 }
 
-const running = [
-  spawn('dotnet run --project src/App.Template.Api', options('backend')),
-  spawn('pnpm dev', options('frontend')),
-];
+// Outside Windows each one leads its own group, so that stopping it also stops what it started. It has no input,
+// because a group in the background stops when it reads the terminal.
+const windows = process.platform === 'win32';
+const start = (command, folder) => spawn(command, { ...options(folder), stdio: ['ignore', 'inherit', 'inherit'], detached: !windows });
+const running = [start('dotnet run --project src/App.Template.Api', 'backend'), start('pnpm dev', 'frontend')];
 
-// Ctrl+C reaches the API and the frontend too: wait for them. If one stops, stop the other.
-process.on('SIGINT', () => {});
+// When one ends, or the person presses Ctrl+C, both stop.
 let stopping = false;
+function stopAll() {
+  if (stopping) return;
+  stopping = true;
+  for (const { pid } of running) {
+    if (windows) spawnSync('taskkill', ['/pid', String(pid), '/t', '/f']);
+    else {
+      try {
+        process.kill(-pid, 'SIGTERM');
+      } catch {
+        // It had already ended.
+      }
+    }
+  }
+}
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, stopAll);
 for (const child of running) {
   child.on('exit', (code) => {
-    process.exitCode ||= code ?? 0;
-    if (stopping) return;
-    stopping = true;
-    for (const other of running.filter(({ exitCode, signalCode }) => exitCode === null && signalCode === null)) stop(other);
+    if (!stopping) process.exitCode = code ?? 1;
+    stopAll();
   });
-}
-
-// On Windows, ending the shell leaves alive what it started.
-function stop(child) {
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f']);
-  else child.kill('SIGTERM');
 }

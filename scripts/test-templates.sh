@@ -284,7 +284,7 @@ check_command() {
   refuses "adds a frontend to a .NET template" node "$root/packaging/create.js" react-spa acme-x --web react-spa || return 1
   refuses "cannot be the frontend" node "$root/packaging/create.js" dotnet-clean App.X --web react-next || return 1
   refuses "There is no template" node "$root/packaging/create.js" dotnet-clean App.X --web other || return 1
-  refuses "with a frontend" node "$root/packaging/create.js" dotnet-clean App.1x_2.__ --web react-spa || return 1
+  refuses "with a frontend" node "$root/packaging/create.js" dotnet-clean _1.App --web react-spa || return 1
   refuses "Write 'scaffolds skills" node "$root/packaging/create.js" skills dotnet-clean --web react-spa || return 1
   [ ! -e App.X ] && [ ! -e acme-x ] || { echo "A refused project was created"; return 1; }
   refuses "has no example" npx --yes --package "$package" scaffolds react-spa acme-other --sample || return 1

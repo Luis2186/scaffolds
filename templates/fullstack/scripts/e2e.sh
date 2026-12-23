@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Another Compose project: the same PostgreSQL in another container, with other data and a free port.
-compose() { docker compose -p app-template-e2e "$@"; }
+# Another Compose project for each run: the same PostgreSQL in another container, with other data and a free port.
+compose() { docker compose -p "app-template-e2e-$$" "$@"; }
 container=""
 clean_up() {
   [ -z "$container" ] || docker rm --force --volumes "$container" >/dev/null

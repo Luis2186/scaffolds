@@ -9,13 +9,7 @@ namespace App.Template.Api.Hosting;
 /// </summary>
 internal static class FrontendExtensions
 {
-    private const string Page = "index.html";
-
-    /// <summary>
-    /// The paths that open the page, because React Router shows them: not a file, and not under /api, where an unknown address is
-    /// a 404 of the API.
-    /// </summary>
-    private const string PagePaths = "{*path:nonfile:regex(^(?!api(/|$)))}";
+    private const string Page = "/index.html";
 
     /// <summary>Everything comes from this origin. Add another origin only to the directive that needs it.</summary>
     private const string ContentSecurityPolicy =
@@ -41,10 +35,28 @@ internal static class FrontendExtensions
 
         StaticFileOptions files = new() { OnPrepareResponse = AddHeaders };
 
-        app.UseWhen(http => !http.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase), pages => pages.UseResponseCompression());
-        app.UseDefaultFiles();
+        app.UseWhen(http => !IsApi(http.Request), pages => pages.UseResponseCompression());
+        // React Router shows the page of any address that is not a file. This is not an endpoint (MapFallbackToFile), because
+        // an endpoint for every address changes what the API answers to a wrong method: 404 instead of 405, and the reverse.
+        app.Use((http, next) =>
+        {
+            if (OpensThePage(http))
+            {
+                http.Request.Path = Page;
+            }
+
+            return next(http);
+        });
         app.UseStaticFiles(files);
-        app.MapFallbackToFile(PagePaths, Page, files);
+    }
+
+    private static bool IsApi(HttpRequest request) => request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
+
+    private static bool OpensThePage(HttpContext http)
+    {
+        HttpRequest request = http.Request;
+        bool reads = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method);
+        return reads && http.GetEndpoint() is null && !IsApi(request) && !Path.HasExtension(request.Path);
     }
 
     private static void AddHeaders(StaticFileResponseContext file)

@@ -12,6 +12,7 @@ public sealed class FrontendTests : IDisposable
     private readonly DirectoryInfo _webRoot = Directory.CreateTempSubdirectory("frontend-");
     private readonly WebApplicationFactory<Program> _host;
     private readonly HttpClient _client;
+    private readonly HttpClient _apiAlone;
 
     public FrontendTests(ApiFactory factory)
     {
@@ -24,6 +25,7 @@ public sealed class FrontendTests : IDisposable
 
         _host = factory.WithWebHostBuilder(builder => builder.UseWebRoot(_webRoot.FullName));
         _client = _host.CreateClient();
+        _apiAlone = factory.CreateClient();
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -31,6 +33,7 @@ public sealed class FrontendTests : IDisposable
     public void Dispose()
     {
         _client.Dispose();
+        _apiAlone.Dispose();
         _host.Dispose();
         _webRoot.Delete(recursive: true);
     }
@@ -79,6 +82,24 @@ public sealed class FrontendTests : IDisposable
         using HttpResponseMessage response = await GetAsync("/assets/app-old.js");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/v1/orders")]
+    [InlineData("PUT", "/api/v1/orders")]
+    [InlineData("POST", "/api/v1/missing")]
+    [InlineData("DELETE", "/api/v1/missing")]
+    [InlineData("POST", "/openapi/v1.json")]
+    public async Task ServingThePages_DoesNotChangeWhatTheApiAnswers(string method, string path)
+    {
+        using HttpRequestMessage toBoth = new(new HttpMethod(method), path);
+        using HttpRequestMessage toApi = new(new HttpMethod(method), path);
+
+        using HttpResponseMessage withPages = await _client.SendAsync(toBoth, Ct);
+        using HttpResponseMessage alone = await _apiAlone.SendAsync(toApi, Ct);
+
+        withPages.StatusCode.Should().Be(alone.StatusCode);
+        withPages.Content.Headers.Allow.Should().BeEquivalentTo(alone.Content.Headers.Allow);
     }
 
     private async Task<HttpResponseMessage> GetAsync(string path)

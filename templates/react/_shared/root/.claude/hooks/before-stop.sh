@@ -9,7 +9,8 @@ cd "$root" || exit 0
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 changes="$(git status --porcelain --untracked-files=all)"
-printf '%s\n' "$changes" | grep -qE '\.(cs|csproj|props|targets|slnx|ts|tsx|js|mjs|cjs|json|css)"?$' || exit 0
+code='\.(cs|csproj|props|targets|slnx|ts|tsx|js|mjs|cjs|json|css)"?$'
+printf '%s\n' "$changes" | grep -qE "$code" || exit 0
 
 # A fingerprint of the working tree: changed files, their diff and the content of new files.
 state="$({
@@ -52,7 +53,7 @@ if [ -z "$checks" ] && [ ! -f package.json ]; then
   # The parts of the project are in folders, such as backend and frontend: check the ones that changed.
   for folder in */; do
     folder="${folder%/}"
-    printf '%s\n' "$changes" | grep -qE "(^.. |-> )\"?$folder/.*\.(cs|csproj|props|targets|slnx|ts|tsx|js|mjs|cjs|json|css)\"?\$" || continue
+    git status --porcelain --untracked-files=all -- ":(literal)$folder" | grep -qE "$code" || continue
     part="$(checks_of "$folder")"
     [ -z "$part" ] || checks="${checks:+$checks && }(cd \"$folder\" && $part)"
   done
