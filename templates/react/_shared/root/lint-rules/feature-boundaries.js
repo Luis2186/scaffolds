@@ -1,5 +1,5 @@
 // The structure of src/:
-//   - a feature (src/features/<a>) never imports another feature (src/features/<b>);
+//   - a feature (src/features/<a>) never imports another feature (src/features/<b>) or the application shell (src/app);
 //   - shared code (src/shared) never imports a feature or the application shell (src/app).
 //
 // Relative imports are resolved from the file. The alias `@/` or `~/` stands for `src/`. Packages are ignored.
@@ -24,9 +24,10 @@ function target(importer, source) {
 export default {
   meta: {
     type: "problem",
-    docs: { description: "Keep features independent and src/shared free of features and src/app." },
+    docs: { description: "Keep features independent of each other and of src/app, and src/shared free of both." },
     messages: {
       feature: "A feature cannot import another feature. Move the shared code to src/shared.",
+      app: "A feature cannot import src/app. The shell composes features, not the other way around.",
       shared: "src/shared cannot import a feature or src/app.",
     },
     schema: [],
@@ -42,6 +43,9 @@ export default {
       if (!to) return;
       if (from.area === "features" && to.area === "features" && to.feature !== from.feature) {
         context.report({ node, messageId: "feature" });
+      }
+      if (from.area === "features" && to.area === "app") {
+        context.report({ node, messageId: "app" });
       }
       if (from.area === "shared" && (to.area === "features" || to.area === "app")) {
         context.report({ node, messageId: "shared" });

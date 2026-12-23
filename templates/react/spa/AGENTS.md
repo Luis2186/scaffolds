@@ -27,14 +27,14 @@ Adding or changing a feature touches one folder. A screen does not need search e
 
 ## Call an API
 
-1. Describe the response with a Zod schema in the feature, and parse every response with it.
+1. Parse every response with the Zod schema of the client generated from the API's OpenAPI document (`api-contract`). Write a schema by hand, in the feature, only where none is generated.
 2. Read with `useQuery` and change with `useMutation`, in a hook of the feature (`use-<thing>.ts`). Build the query keys of the feature in one object.
 3. In development, add a `server.proxy` in `vite.config.ts`, so that the browser calls the same origin.
 4. In production, add the origin of the API to `connect-src` in `nginx/headers.conf`.
 
 ## Rules
 
-- A feature never imports another feature. When two need the same code, move it to `src/shared`. oxlint checks it (`project/feature-boundaries`, in `lint-rules/`).
+- A feature never imports another feature or `src/app`. When two need the same code, move it to `src/shared`. oxlint checks it (`project/feature-boundaries`, in `lint-rules/`).
 - `src/shared` never imports a feature or `src/app`. oxlint checks it.
 - Repeat twice before sharing. Move code to `src/shared` when it is truly general, not because it looks similar.
 - Environment variables start with `VITE_`, are public in the browser, and never hold a secret.
@@ -43,6 +43,8 @@ Adding or changing a feature touches one folder. A screen does not need search e
 
 | Task | Skill |
 |---|---|
+| Where each file goes, containers and presentational components | `react-architecture` (this project uses `src/features` and `src/shared` as described above) |
+| Routes, loaders, lazy and protected routes | `react-router` |
 | Components, hooks, the React Compiler | `react-19` |
 | Types | `typescript` |
 | Styles and the theme | `tailwind-4` |
@@ -53,6 +55,10 @@ Adding or changing a feature touches one folder. A screen does not need search e
 | Component and unit tests | `vitest` |
 | End-to-end tests | `playwright` |
 | Visual design and usability | `frontend-design`, `ui-ux-design-pro` |
+| Keyboard, screen readers, contrast | `accessibility` |
+| XSS, the CSP, tokens and the session | `frontend-security` |
+| Error reporting and Web Vitals | `frontend-observability` |
+| The API client generated from the OpenAPI document | `api-contract` |
 | Dependencies and their security | `pnpm-security` |
 | Dockerfile | `docker` |
 | CI workflows | `github-actions` |

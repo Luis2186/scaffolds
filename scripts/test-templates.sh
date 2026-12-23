@@ -83,6 +83,13 @@ check_shared() {
     file="${file#templates/react/_shared/root/}"
     cmp "templates/dotnet/_shared/root/$file" "templates/react/_shared/root/$file" || return 1
   done
+  # Every core skill that both technologies ship is one skill, kept identical.
+  local skill
+  for skill in templates/react/_shared/skills/core/*/; do
+    skill="$(basename "$skill")"
+    [ -d "templates/dotnet/_shared/skills/core/$skill" ] || continue
+    diff -r "templates/dotnet/_shared/skills/core/$skill" "templates/react/_shared/skills/core/$skill" || return 1
+  done
   diff <(sed -n "$section" templates/dotnet/_shared/root/docs/conventions.md) \
     <(sed -n "$section" templates/react/_shared/root/docs/conventions.md) || return 1
   # The libraries of the browser are installed once, for this version, so every React template must use it.

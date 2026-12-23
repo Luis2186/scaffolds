@@ -23,7 +23,10 @@ for (const { path, status, heading } of [
     expect(code).toBe(status);
     expect(policy).toMatch(/'nonce-/);
     await expect(title).toBeVisible();
-    const { violations } = await new AxeBuilder({ page }).analyze();
+    // Every rule axe enables by default, plus target-size: axe ships its WCAG 2.2 rules disabled.
+    const { violations } = await new AxeBuilder({ page })
+      .options({ rules: { "target-size": { enabled: true } } })
+      .analyze();
     expect(violations).toEqual([]);
     // A script blocked by the Content-Security-Policy, or a page that failed to start, shows here.
     expect(errors).toEqual([]);

@@ -89,6 +89,10 @@ Add Mediator when the same step (logging, transactions, permissions) has to be r
 | Anything sensitive to security | `dotnet-security` |
 | Logs, metrics, traces | `dotnet-logging` |
 | Caching | `dotnet-caching` |
+| Calls to other HTTP APIs | `dotnet-http-clients` |
+| Hosted services and scheduled jobs | `dotnet-background-jobs` |
+| Measuring and improving performance | `dotnet-performance` |
+| The OpenAPI document and the clients generated from it | `api-contract` |
 | Naming and C# style | `dotnet-code-conventions` |
 | Design decisions | `dotnet-design-principles` |
 | Dockerfile and Compose | `docker` |

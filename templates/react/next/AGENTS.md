@@ -36,7 +36,7 @@ Every page is rendered on each request, because the nonce of the Content-Securit
 
 ## Rules
 
-- A feature never imports another feature. When two need the same code, move it to `src/shared`. oxlint checks it (`project/feature-boundaries`, in `lint-rules/`).
+- A feature never imports another feature or `src/app`. When two need the same code, move it to `src/shared`. oxlint checks it (`project/feature-boundaries`, in `lint-rules/`).
 - `src/shared` never imports a feature or `src/app`. oxlint checks it.
 - Repeat twice before sharing. Move code to `src/shared` when it is truly general, not because it looks similar.
 - When the browser calls another origin, add it to `connect-src` in `src/proxy.ts`.
@@ -58,6 +58,10 @@ Every page is rendered on each request, because the nonce of the Content-Securit
 | Component and unit tests | `vitest` |
 | End-to-end tests | `playwright` |
 | Visual design and usability | `frontend-design`, `ui-ux-design-pro` |
+| Keyboard, screen readers, contrast | `accessibility` |
+| XSS, the CSP, tokens and the session | `frontend-security` |
+| Error reporting and Web Vitals | `frontend-observability` |
+| The API client generated from the OpenAPI document | `api-contract` |
 | Dependencies and their security | `pnpm-security` |
 | Dockerfile | `docker` |
 | CI workflows | `github-actions` |
