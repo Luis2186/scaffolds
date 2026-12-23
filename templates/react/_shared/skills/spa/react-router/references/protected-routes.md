@@ -40,12 +40,12 @@ export async function requireAuth({ request }: { request: Request }) {
 }
 ```
 
-The guard lives in `src/app/` because it composes a feature; features and `shared` must not import each other.
+The guard lives in `src/app/` because it composes a feature: a feature must not import `src/app`, and `src/shared` must not import a feature.
 
 ## Rules
 
 - The loader runs before the child renders, so protected pages never flash.
-- After login, `redirect(safeNext)` where `safeNext` passes `next.startsWith("/") && !next.startsWith("//")`, else `/`.
+- After login, `redirect(safeNext)` where `safeNext` passes `next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")`, else `/`. Browsers read `/\evil.example` as `//evil.example`, so a backslash anywhere is refused (`frontend-security`).
 - On logout: clear the session query (`queryClient.removeQueries`/`clear`) and `navigate("/login")`.
 - A 401 from any API call: clear the session and redirect to login once, from the HTTP client or `QueryCache` `onError`.
 - Role-based UI: hide links by role from the session data; the route still needs an API-enforced check.

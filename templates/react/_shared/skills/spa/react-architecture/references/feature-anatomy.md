@@ -33,6 +33,6 @@ Add `components/`, `hooks/`, or `api/` only when the flat list stops being reada
 
 The template has no `index.ts` barrels. A barrel that re-exports a page with its siblings makes a lazy import pull the whole feature into one chunk and hides import cycles. Import the defining file instead. (The boundary rule checks `export ... from` too.)
 
-## What `project/feature-boundaries` does not check
+## What `project/feature-boundaries` checks
 
-A feature importing `src/app` is allowed by the rule but wrong: `app` composes features, features do not know `app`. Treat it as a review failure.
+A feature importing another feature or `src/app`, and `src/shared` importing a feature or `src/app`, fail the lint. `app` composes features; features do not know `app`.

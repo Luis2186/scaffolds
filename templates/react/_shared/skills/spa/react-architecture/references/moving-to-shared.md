@@ -2,7 +2,7 @@
 
 ## Criteria (all must hold)
 
-1. A third place needs it (two copies are tolerated).
+1. A third place needs it (two copies are tolerated), or it is truly general from the start (generic UI, a helper with no feature words).
 2. It names no feature, entity, or business rule.
 3. Its imports are packages or other `shared` code only.
 
