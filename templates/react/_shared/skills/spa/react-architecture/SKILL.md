@@ -42,7 +42,7 @@ metadata:
 ## Execution Steps
 
 1. Pick the feature folder `src/features/<feature>/`; create only needed files.
-2. Write the page (container) `<name>-page.tsx` and its hook `use-<thing>.ts`; keep the Zod schema and query keys in the feature.
+2. Write the page (container) `<name>-page.tsx` and its hook `use-<thing>.ts`; keep the query keys in the feature, and parse responses with the generated client's schema (`api-contract`); hand-write a Zod schema only where none is generated.
 3. Extract presentational components that take props; add their tests beside them.
 4. Register the route in `src/app/router.tsx` with `lazy` (see `react-router`) and the nav link in `root-layout.tsx`.
 5. Add the page to `e2e/pages.spec.ts`.

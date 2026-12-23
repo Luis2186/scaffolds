@@ -6,7 +6,7 @@ Each rule says which tool checks it. A check that fails breaks `pnpm lint`, `pnp
 
 ## Code
 
-- **TypeScript is strict, and `any` is not an answer.** Data that comes from outside (an API, the URL, storage, environment variables) is `unknown` until a Zod schema parses it. Take the type from the schema with `z.infer`. *Checked by:* `tsc` in strict mode and the oxlint `typescript/` rules of typescript-eslint `strictTypeChecked`, type-aware through tsgolint (`typescript/no-explicit-any`, the `typescript/no-unsafe-*` rules). That the data is parsed with Zod is *review*.
+- **TypeScript is strict, and `any` is not an answer.** Data that comes from outside (an API, the URL, storage, environment variables) is `unknown` until a Zod schema parses it. An API response uses the schema of the client generated from the OpenAPI document (skill `api-contract`); a hand-written schema is only for what the document does not describe. Take the type from the schema with `z.infer`. *Checked by:* `tsc` in strict mode and the oxlint `typescript/` rules of typescript-eslint `strictTypeChecked`, type-aware through tsgolint (`typescript/no-explicit-any`, the `typescript/no-unsafe-*` rules). That the data is parsed with Zod is *review*.
 - **Server data lives in TanStack Query**, never copied into component state. Build query keys in one place per feature, so that invalidating them is predictable. *Review.*
 - **Forms use React Hook Form with a Zod schema.** The same schema validates and types the form. *Review.*
 - **The React Compiler memoizes.** Do not add `useMemo`, `useCallback` or `memo` unless a measurement shows it is needed. *Checked by:* oxlint `no-restricted-imports` and the local rule `project/restricted-syntax` (also `React.useMemo`).

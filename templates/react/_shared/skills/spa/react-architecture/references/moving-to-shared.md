@@ -24,7 +24,7 @@ Create the subfolder when its first file arrives.
 
 ## HTTP client
 
-One module in `src/shared/lib` builds requests (base URL, JSON, error mapping). Features call it from their hooks and parse the result with their Zod schema. No other module constructs a client or calls `fetch` directly. Origin of the API: see `AGENTS.md` (`Call an API`).
+One module in `src/shared/lib` builds requests (base URL, JSON, error mapping). Features call it from their hooks and parse the result with the generated client's Zod schema, or a hand-written one where none is generated. No other module constructs a client or calls `fetch` directly. Origin of the API: see `AGENTS.md` (`Call an API`).
 
 ## Does not belong
 

@@ -9,7 +9,7 @@ src/features/orders/
   order-list.tsx           presentational: props -> JSX
   order-list.test.tsx
   use-orders.ts            useQuery/useMutation, query keys object
-  order-schema.ts          Zod schema + z.infer type
+  order-schema.ts          Zod schema + z.infer type, only for data the generated client does not describe
 ```
 
 Add `components/`, `hooks/`, or `api/` only when the flat list stops being readable. Never add an empty folder or a placeholder.
@@ -20,7 +20,7 @@ Add `components/`, `hooks/`, or `api/` only when the flat list stops being reada
 |---|---|
 | `<name>-page.tsx` | Route target; exported as a named export (router imports it lazily) |
 | `use-<thing>.ts` | Query/mutation hook; one `ordersKeys` object per feature |
-| `<thing>-schema.ts` | Zod schema; every API response is parsed with it |
+| `<thing>-schema.ts` | Hand-written Zod schema, only where the generated client (`api-contract`) has none; every API response is parsed |
 | `<thing>.tsx` | Presentational component |
 
 ## Wiring

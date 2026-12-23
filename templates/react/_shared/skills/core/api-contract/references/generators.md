@@ -14,7 +14,7 @@ OpenAPI 3.2 support was not verified for any generator: keep the document at 3.1
 
 ## Zod rule
 
-The templates say: "Describe the response with a Zod schema in the feature, and parse every response with it."
+The templates say: "Parse every response with the Zod schema of the client generated from the API's OpenAPI document. Write a schema by hand, in the feature, only where none is generated."
 
 - Types alone do not parse: a response that drifts at runtime passes `tsc`.
 - The generator's Zod schemas are built from the same document, and the SDK `validator` option parses each response with them. This keeps the rule (every response is parsed) and removes the hand-written copy that can drift from the API.
@@ -22,4 +22,4 @@ The templates say: "Describe the response with a Zod schema in the feature, and 
 - Dates arrive as strings: convert to `Temporal` in the feature, not in the generated code.
 - Response validation costs runtime. Keep it on; turn it off per call only with a measured reason.
 
-The template wording ("in the feature") should change to "from the generated client; a hand-written schema only where none is generated". The skill does not edit the template rule.
+The template rule above already follows this.
