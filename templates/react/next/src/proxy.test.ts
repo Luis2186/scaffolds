@@ -56,12 +56,22 @@ describe("the pages the proxy protects", () => {
 });
 
 describe("contentSecurityPolicy", () => {
-  it("allows eval and inline styles only in development", () => {
+  it("allows eval and style elements only in development", () => {
     const production = contentSecurityPolicy("n", false);
     const development = contentSecurityPolicy("n", true);
 
-    expect(production).not.toMatch(/unsafe-/);
-    expect(development).toMatch(/'unsafe-eval'/);
+    expect(production).not.toContain("'unsafe-eval'");
+    expect(production).toContain("; style-src 'self';");
+    expect(development).toContain("'unsafe-eval'");
+    expect(development).toContain("; style-src 'self' 'unsafe-inline';");
+  });
+
+  it("allows inline code in production only in style attributes", () => {
+    const policy = contentSecurityPolicy("n", false);
+
+    const inline = policy.split("; ").filter((directive) => directive.includes("'unsafe-"));
+
+    expect(inline).toEqual(["style-src-attr 'unsafe-inline'"]);
   });
 
   it("does not upgrade requests, so that a site reached over plain HTTP still works", () => {
