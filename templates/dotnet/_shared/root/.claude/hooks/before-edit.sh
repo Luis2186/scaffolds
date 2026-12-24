@@ -45,7 +45,8 @@ case "$name" in
 esac
 case "$path" in
   */shared/api/generated/* | */openapi/v[0-9]*.json)
-    block "Refused: $name is generated from the API. Change the endpoint in the API and generate it again (the api-contract skill explains how)." ;;
+    block "Refused: $name is generated from the API. Change the endpoint in the API and generate it again (the api-contract skill explains how)." \
+      "If the API is in another repository, copy its document here with a command." ;;
 esac
 
 # A migration that is already on main has run somewhere: changing it leaves those databases behind.

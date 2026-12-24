@@ -23,7 +23,7 @@ scripts/     Develop, check and test both parts together
 ## Change something in both parts
 
 1. Change the API first, with its tests. Give each endpoint a `WithName`, which names its function in the client, and return `TypedResults`, from which the document takes the answer.
-2. Run `bash scripts/generate-api.sh`. If the frontend used what changed, `pnpm typecheck` now says where.
+2. Run `bash scripts/generate-api.sh`. If the frontend used what changed, `pnpm --dir frontend typecheck` now says where.
 3. Use the function of `frontend/src/shared/api/generated` in the feature of the frontend, with its tests.
 4. Commit `openapi/` and the client with the change. CI fails when they are not the ones of the API.
 5. If the person sees a new flow, add it to `frontend/e2e`, which tests the published application with its database.

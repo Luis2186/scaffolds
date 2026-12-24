@@ -23,6 +23,14 @@ describe("problemOf", () => {
     expect(problem).toEqual({ status: 400, code: "Validation.Failed", errors });
   });
 
+  it("keeps the code when another field has a shape it does not know", () => {
+    const error = refused({ status: 400, info: { code: "Orders.Invalid", errors: { CustomerName: ["Write a name."] } } });
+
+    const problem = problemOf(error);
+
+    expect(problem).toEqual({ status: 400, code: "Orders.Invalid" });
+  });
+
   it("keeps the status when the answer is not a problem, such as a page of a proxy", () => {
     // The generated client leaves out what it could not read.
     const error = refused({ status: 502 });

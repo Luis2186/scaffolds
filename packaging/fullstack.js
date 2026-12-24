@@ -115,7 +115,7 @@ export function createFullstack({ backend, web, name, sample, overlay, output = 
   ]);
   adapt(at('frontend/AGENTS.md'), [
     [
-      'Save the OpenAPI document of the API in `openapi/v1.json` and run `pnpm generate:api`: it writes one function',
+      'Copy the OpenAPI document of the API to `openapi/v1.json` with a command (`cp`, `curl`) and run `pnpm generate:api`: it writes one function',
       'Run `bash scripts/generate-api.sh` in the root of the repository: it writes `openapi/v1.json` and one function',
     ],
     ['e2e/                    Playwright tests, against the production build\n', 'e2e/                    Playwright tests, against the published application and its database\n'],
@@ -125,7 +125,7 @@ export function createFullstack({ backend, web, name, sample, overlay, output = 
       ' so the frontend is static files, which the API in `../backend` serves.',
     ],
     [
-      '3. In development, add a `server.proxy` in `vite.config.ts`, so that the browser calls the same origin.\n4. In production, add the origin of the API to `connect-src` in `nginx/headers.conf`.\n',
+      '3. In development, add a `server.proxy` in `vite.config.ts`, so that the browser calls the same origin.\n4. In production, if the API has another origin, set it in `output.baseUrl` of `orval.config.ts`, because the client calls relative addresses, and add it to `connect-src` in `nginx/headers.conf`.\n',
       '3. Call it with a relative address, such as `/api/v1/orders`: the pages and the API have the same origin, in development and in production.\n',
     ],
   ]);

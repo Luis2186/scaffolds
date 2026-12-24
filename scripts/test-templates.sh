@@ -95,6 +95,7 @@ check_fullstack() {
   done
   cd "$work/fullstack/Acme.Full.$tested" || return 1
   bash backend/scripts/run-tests.sh && bash scripts/check-frontend.sh || return 1
+  (cd "$work/fullstack/Acme.Bare.clean" && bash scripts/check-frontend.sh) || return 1
   # An endpoint that changes its name or what it answers, without its client, is refused.
   for change in 's/WithName("ShipOrder")/WithName("SendOrder")/' 's/TypedResults.Ok(order)/TypedResults.Ok(new { order.Id })/'; do
     grep -rlE 'WithName\("ShipOrder"\)|TypedResults.Ok\(order\)' backend/src | xargs sed -i "$change"

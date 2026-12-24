@@ -9,9 +9,9 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 update() {
-  local template="$1" target="$2" name="Acme.Update" folder="$work/$1$3"
+  local template="$1" target="$2" sample="$3" name="Acme.Update" folder="$work/$1$3"
   mkdir "$folder" && cd "$folder"
-  node "$repo/packaging/create.js" "$template" "$name" --web react-spa $3 >/dev/null
+  node "$repo/packaging/create.js" "$template" "$name" --web react-spa ${sample:+"$sample"} >/dev/null
   bash "$name/scripts/generate-api.sh" >"$folder/log" 2>&1 || { cat "$folder/log"; return 1; }
   rm -rf "$target/openapi" "$target/frontend/src/shared/api/generated"
   mkdir -p "$target/openapi" "$target/frontend/src/shared/api"
@@ -27,4 +27,7 @@ done
 # Without an example every template has the same document.
 (update dotnet-clean "$repo/templates/fullstack" "") &
 pids+=($!)
-for pid in "${pids[@]}"; do wait "$pid"; done
+# Waits for all of them, because leaving deletes the folder that they use.
+failed=0
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+exit "$failed"
