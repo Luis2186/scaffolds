@@ -83,7 +83,8 @@ public void MapEndpoint(IEndpointRouteBuilder app)
 ```
 
 - `.WithName(...)` is required when using `TypedResults.Created(...)` — the framework uses the operation name to build the `Location` header.
-- `.Produces<T>(statusCode)` (generic) — compile-time safe. NEVER `.Produces(statusCode, typeof(T))`.
+- Prefer a typed return (`TypedResults`, `Results<Ok<T>, ProblemHttpResult>`): the document takes the success from the code. Where the project bans `.Produces` (`BannedSymbols.txt`), that is the only way.
+- `.Produces<T>(statusCode)` (generic) — only for an endpoint that returns `IResult`; nothing checks that it is true. NEVER `.Produces(statusCode, typeof(T))`.
 - `.ProducesProblem(statusCode)` — annotates a Problem Details error response.
 - `.WithTags(...)` groups endpoints in Scalar and in the OpenAPI document.
 

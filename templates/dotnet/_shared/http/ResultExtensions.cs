@@ -7,10 +7,13 @@ namespace HttpNamespace;
 /// <summary>The only place that turns an <see cref="Error"/> into an HTTP response.</summary>
 public static class ResultExtensions
 {
-    public static IResult ToHttp(this Result result, Func<IResult> onSuccess) =>
+    // The return type keeps the type of the success, so the OpenAPI document describes what the endpoint really answers.
+    public static Results<TSuccess, ProblemHttpResult> ToHttp<TSuccess>(this Result result, Func<TSuccess> onSuccess)
+        where TSuccess : IResult =>
         result.IsSuccess ? onSuccess() : result.Error.ToProblem();
 
-    public static IResult ToHttp<TValue>(this Result<TValue> result, Func<TValue, IResult> onSuccess) =>
+    public static Results<TSuccess, ProblemHttpResult> ToHttp<TValue, TSuccess>(this Result<TValue> result, Func<TValue, TSuccess> onSuccess)
+        where TSuccess : IResult =>
         result.IsSuccess ? onSuccess(result.Value) : result.Error.ToProblem();
 
     /// <summary>The 400 for a request that ASP.NET Core could not read. It already described the failure, so there is no <see cref="Error"/>.</summary>

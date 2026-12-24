@@ -131,6 +131,20 @@ public sealed class OrdersApiTests(ApiFactory factory)
         line.Should().Contain("Endpoint", "api/v{version:apiVersion}/orders/{id:guid}");
     }
 
+    [Fact]
+    public async Task Document_DescribesAddressesAndNumbersAsAClientNeedsThem()
+    {
+        Uri uri = new("/openapi/v1.json", UriKind.Relative);
+
+        JsonElement document = await _client.GetFromJsonAsync<JsonElement>(uri, Ct);
+
+        List<string> addresses = [.. document.GetProperty("paths").EnumerateObject().Select(p => p.Name)];
+        addresses.Should().Contain("/api/v1/orders/{id}").And.BeInAscendingOrder(StringComparer.Ordinal);
+        JsonElement status = document.GetProperty("components").GetProperty("schemas").GetProperty("ProblemDetails")
+            .GetProperty("properties").GetProperty("status");
+        status.GetProperty("type").EnumerateArray().Select(t => t.GetString()).Should().BeEquivalentTo("null", "integer");
+    }
+
     private async Task<Guid> CreateOrderAsync()
     {
         HttpResponseMessage response = await _client.PostAsJsonAsync("/api/v1/orders", new { customerName = "Ada" }, Ct);

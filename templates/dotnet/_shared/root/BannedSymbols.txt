@@ -8,3 +8,5 @@ P:System.DateTimeOffset.Now;Read the time from TimeProvider: inject it and call 
 P:System.DateTimeOffset.UtcNow;Read the time from TimeProvider: inject it and call GetUtcNow(), so tests control the clock
 M:System.Console.Write;Log through ILogger: console output has no level, no fields and no owner
 M:System.Console.WriteLine;Log through ILogger: console output has no level, no fields and no owner
+M:Microsoft.AspNetCore.Http.OpenApiRouteHandlerBuilderExtensions.Produces``1(Microsoft.AspNetCore.Builder.RouteHandlerBuilder,System.Int32,System.String,System.String[]);Return TypedResults, or ToHttp with them: the document takes the answer from the code. Declared by hand, it can say something else.
+M:Microsoft.AspNetCore.Http.OpenApiRouteHandlerBuilderExtensions.Produces(Microsoft.AspNetCore.Builder.RouteHandlerBuilder,System.Int32,System.Type,System.String,System.String[]);Return TypedResults, or ToHttp with them: the document takes the answer from the code. Declared by hand, it can say something else.

@@ -21,20 +21,17 @@ internal sealed class OrderEndpoints : IApiEndpoint
         orders.MapGet("{id:guid}", async (Guid id, OrderService service, CancellationToken ct) =>
                 (await service.GetAsync(id, ct)).ToHttp(order => TypedResults.Ok(order)))
             .WithName("GetOrder")
-            .Produces<OrderResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         orders.MapPost("{id:guid}/ship", async (Guid id, OrderService service, CancellationToken ct) =>
                 (await service.ShipAsync(id, ct)).ToHttp(() => TypedResults.NoContent()))
             .WithName("ShipOrder")
-            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         orders.MapPost("{id:guid}/cancel", async (Guid id, OrderService service, CancellationToken ct) =>
                 (await service.CancelAsync(id, ct)).ToHttp(() => TypedResults.NoContent()))
             .WithName("CancelOrder")
-            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
