@@ -16,7 +16,7 @@ WORKDIR /source/backend
 COPY backend/.editorconfig backend/global.json backend/Directory.Build.props backend/Directory.Packages.props backend/BannedSymbols.txt ./
 COPY backend/src/ src/
 COPY --from=frontend /source/frontend/dist /source/frontend/dist
-RUN dotnet publish src/App.Template.Api/App.Template.Api.csproj -c Release -o /app -p:BuildFrontend=false
+RUN dotnet publish src/App.Template.Api/App.Template.Api.csproj -c Release -o /app -p:BuildFrontend=false -p:OpenApiGenerateDocumentsOnBuild=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

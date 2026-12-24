@@ -77,26 +77,41 @@ check_react() {
 # A project with a backend and a frontend: every .NET template must build with the frontend, and one of them, with
 # its example, must pass its own checks and work in a browser once published.
 check_fullstack() {
-  local template name out leftovers image page tested=vsa
+  local template name out leftovers image page tested=vsa change project sample
   mkdir "$work/fullstack" && cd "$work/fullstack" || return 1
-  for template in layered clean modular vsa; do
+  for project in "clean" "layered --sample" "clean --sample" "modular --sample" "vsa --sample"; do
+    read -r template sample <<<"$project"
     name="Acme.Full.$template"
+    [ -n "$sample" ] || name="Acme.Bare.$template"
     out="$work/fullstack/$name"
-    node "$repo/packaging/create.js" "dotnet-$template" "$name" --web react-spa $([ "$template" != "$tested" ] || echo --sample) || return 1
+    node "$repo/packaging/create.js" "dotnet-$template" "$name" --web react-spa $sample || return 1
     leftovers="$(grep -rnE 'App\.Template|app[-_]template' "$out" --exclude-dir=.claude; find "$out" -type d -empty)"
     [ -z "$leftovers" ] || { echo "LEFTOVER $leftovers"; return 1; }
-    [ "$(node -p 'require(process.argv[1]).name' "$out/frontend/package.json")" = "acme-full-$template" ] || { echo "error: wrong name in package.json"; return 1; }
-    dotnet build "$out/backend/src/$name.Api" --nologo -v quiet || return 1
+    [ "$(node -p 'require(process.argv[1]).name' "$out/frontend/package.json")" = "$(tr . - <<<"${name,,}")" ] || { echo "error: wrong name in package.json"; return 1; }
+    # Its document and its client are the ones of its API. Development would need a database.
+    git -C "$out" init -q && git -C "$out" add -A && git -C "$out" -c user.name=t -c user.email=t@t commit -qm new || return 1
+    ASPNETCORE_ENVIRONMENT=Development bash "$out/scripts/generate-api.sh" --check ||
+      { echo "error: templates/fullstack-samples is not up to date for $project. Run scripts/update-fullstack-api.sh"; return 1; }
   done
   cd "$work/fullstack/Acme.Full.$tested" || return 1
   bash backend/scripts/run-tests.sh && bash scripts/check-frontend.sh || return 1
-  # The image is another way to publish: it must build, start and serve the page.
-  image="scaffolds-test-$$" && docker build --quiet --tag "$image" . || return 1
+  # An endpoint that changes its name or what it answers, without its client, is refused.
+  for change in 's/WithName("ShipOrder")/WithName("SendOrder")/' 's/TypedResults.Ok(order)/TypedResults.Ok(new { order.Id })/'; do
+    grep -rlE 'WithName\("ShipOrder"\)|TypedResults.Ok\(order\)' backend/src | xargs sed -i "$change"
+    ! bash scripts/generate-api.sh --check >"$work/stale.log" 2>&1 && grep -q "The API changed and its client did not" "$work/stale.log" ||
+      { cat "$work/stale.log"; echo "error: a client that is not up to date was accepted after $change"; return 1; }
+    git checkout -q . || return 1
+  done
+  cp "$repo/scripts/fixtures/client.spec.ts" frontend/e2e/ || return 1
+  # The image is another way to publish: it must build, start and serve the page, which needs no database.
+  image="scaffolds-test-$$"
+  # The name is written now: the variable no longer exists when the trap runs.
+  trap "docker rm --force $image; docker rmi $image" EXIT
+  docker build --quiet --tag "$image" . || return 1
   docker run --detach --name "$image" --publish 127.0.0.1::8080 \
     --env ConnectionStrings__Default="Host=none;Database=none;Username=none;Password=postgres" "$image" || return 1
   page="$(curl --silent --retry 20 --retry-delay 1 --retry-all-errors "http://$(docker port "$image" 8080/tcp)/customers/acme.com")"
   docker logs "$image"
-  docker rm --force "$image" && docker rmi "$image"
   grep -q "<title>acme-full-$tested</title>" <<<"$page" || { echo "error: the image does not serve the page: $page"; return 1; }
   pnpm --dir frontend exec playwright install chromium && CI=1 bash scripts/e2e.sh
 }

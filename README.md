@@ -40,6 +40,7 @@ The API is in `backend/` and the React application in `frontend/`, each with the
 
 - in development, one command starts the database, the API and the frontend, and the browser sees one origin, so there is no CORS;
 - `dotnet publish` builds the frontend and includes it: one application to deploy, wherever ASP.NET Core runs;
+- the TypeScript client of the API is generated from its OpenAPI document (`bash scripts/generate-api.sh`), and CI fails when an endpoint changed and the client did not;
 - one repository, one version and one CI, which also tests the published application in a browser.
 
 It needs Node.js and pnpm besides the .NET SDK. `scaffolds skills` does not support these projects yet.
@@ -160,6 +161,7 @@ The example does the same in the four templates and passes the same HTTP tests, 
 templates/<technology>/<name>/    One template. templates/dotnet/clean is dotnet-clean
 templates/<technology>/_shared/   What every project of that technology gets
 templates/fullstack/              What a project with --web adds to its two templates. packaging/fullstack.js joins them
+templates/fullstack-samples/      The generated API clients of the examples. Update them with scripts/update-fullstack-api.sh
 skills/                           Skills installed once per person, not copied into projects
 packaging/                        The command that creates projects, and the installable files
 scripts/                          Test, pack, and install or refresh skills

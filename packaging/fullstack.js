@@ -65,11 +65,22 @@ export function createFullstack({ backend, web, name, sample, overlay, output = 
   }
 
   copyOverlay(overlay, output, name);
+  // The document and the client of the example, which scripts/update-fullstack-api.sh writes.
+  if (sample) copyOverlay(`${overlay}-samples/${backend.name}`, output, name);
   writeFileSync(at('.github/dependabot.yml'), dependabot);
   writeFileSync(at('release-please-config.json'), release);
   adapt(at(api, 'Program.cs'), [
-    ['builder.AddApiDefaults();\n', 'builder.AddApiDefaults();\nbuilder.AddFrontend();\n'],
+    ['builder.AddApiDefaults();\n', 'builder.SupportDocumentGeneration();\nbuilder.AddApiDefaults();\nbuilder.AddFrontend();\n'],
     ['app.UseApiDefaults();\n', 'app.UseFrontend();\napp.UseApiDefaults();\n'],
+  ]);
+  const openApi = /( *<PackageVersion Include=")Microsoft\.AspNetCore\.OpenApi(" Version="[^"]+" \/>\n)/;
+  const [line, before, after] = openApi.exec(read(at('backend/Directory.Packages.props'))) ?? [];
+  if (!line) throw new Error('The .NET template has no version of Microsoft.AspNetCore.OpenApi');
+  // Both packages are released together, with the same version.
+  adapt(at('backend/Directory.Packages.props'), [[line, `${line}${before}Microsoft.Extensions.ApiDescription.Server${after}`]]);
+  adapt(at('frontend/orval.config.ts'), [
+    ['its OpenAPI document: pnpm generate:api.', 'its OpenAPI document: bash scripts/generate-api.sh, in the root.'],
+    ['"./openapi/v1.json"', '"../openapi/v1.json"'],
   ]);
   adapt(at('frontend/vite.config.ts'), [
     [
@@ -103,6 +114,10 @@ export function createFullstack({ backend, web, name, sample, overlay, output = 
     ['the e2e tests themselves (`pnpm e2e`)', 'the e2e tests themselves (`bash scripts/e2e.sh`, in the root of the repository)'],
   ]);
   adapt(at('frontend/AGENTS.md'), [
+    [
+      'Save the OpenAPI document of the API in `openapi/v1.json` and run `pnpm generate:api`: it writes one function',
+      'Run `bash scripts/generate-api.sh` in the root of the repository: it writes `openapi/v1.json` and one function',
+    ],
     ['e2e/                    Playwright tests, against the production build\n', 'e2e/                    Playwright tests, against the published application and its database\n'],
     ['nginx/                  How the container serves the build, with its security headers\n', ''],
     [
