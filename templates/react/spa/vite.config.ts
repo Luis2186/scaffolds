@@ -24,7 +24,7 @@ export default defineConfig({
     unstubGlobals: true,
     coverage: {
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/main.tsx"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/shared/api/generated/**", "src/main.tsx"],
     },
   },
 });

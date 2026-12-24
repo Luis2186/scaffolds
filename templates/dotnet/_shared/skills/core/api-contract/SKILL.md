@@ -1,10 +1,10 @@
 ---
 name: api-contract
-description: "Trigger: OpenAPI, API client, generated types, openapi-ts, contract drift, breaking change, oasdiff, stale client. TypeScript client generated from the ASP.NET Core OpenAPI document, checked in CI."
+description: "Trigger: OpenAPI, API client, generated types, orval, contract drift, breaking change, oasdiff, stale client. TypeScript client generated from the ASP.NET Core OpenAPI document, checked in CI."
 license: MIT
 metadata:
   author: gentleman-programming
-  version: "1.0"
+  version: "1.1"
 ---
 
 ## Activation Contract
@@ -18,12 +18,13 @@ metadata:
 - The OpenAPI document that the API produces is the only contract. Never hand-edit it, and never hand-write a type or Zod schema for an endpoint the document describes.
 - .NET: build-time generation with `Microsoft.Extensions.ApiDescription.Server` (`PrivateAssets="all"`), set `options.OpenApiVersion` explicitly to `OpenApi3_1`, and commit the document at `openapi/v1.json`.
 - Startup code that needs a database or secrets must be skipped during build-time generation (entry assembly `GetDocument.Insider`).
-- React: generate with `@hey-api/openapi-ts`, pinned to an exact version `>=0.97.3` (CVE-2026-48819), as a devDependency. It must pass `minimumReleaseAge`.
+- React: generate with `orval`, pinned to an exact version, as a devDependency. It must pass `minimumReleaseAge` and `pnpm audit`.
 - Commit the generated output (`src/shared/api/generated/`). Never edit it by hand. Exclude it from oxlint and the formatter.
 - CI fails when the output is stale: regenerate, then `git diff --exit-code`. Do this on both sides.
-- CI fails a PR that breaks the document: `oasdiff breaking` against the base branch, `fail-on: ERR`.
-- Parse every response with the Zod schema that the generator produces (`sdk` plugin `validator`), not a hand-written copy. Hand-written Zod is only for forms and for endpoints outside the document.
-- Features keep TanStack Query hooks in `use-<thing>.ts` that call the generated SDK. Do not use the generator's query plugin.
+- CI fails a PR that breaks the document: `oasdiff breaking` against the base branch, `fail-on: ERR`. Not needed when the API and its only client are deployed together from one repo.
+- Parse every response with the Zod schema that the generator produces (`fetch.runtimeValidation`), not a hand-written copy. Hand-written Zod is only for forms and for endpoints outside the document.
+- Features keep TanStack Query hooks in `use-<thing>.ts` that call the generated functions (`client: "fetch"`). Do not generate the hooks.
+- The generated functions must throw when the API refuses a request (`fetch.forceSuccessResponse`). Without it, a 404 comes back typed as a success.
 
 ## Decision Gates
 
@@ -39,9 +40,9 @@ metadata:
 ## Execution Steps
 
 1. API: add the package and the properties from `references/dotnet-side.md`; build; commit `openapi/v1.json`.
-2. React: add the generator, `openapi-ts.config.ts` and the `generate:api` script from `references/react-side.md`.
-3. Run `pnpm generate:api`; import types, SDK and schemas from the generated folder only.
-4. Wire the feature hook to the generated SDK call; delete any hand-written response schema it replaces.
+2. React: add the generator, `orval.config.ts` and the `generate:api` script from `references/react-side.md`.
+3. Run `pnpm generate:api`; import functions, types and schemas from the generated folder only.
+4. Wire the feature hook to the generated function; delete any hand-written response schema it replaces.
 5. Add the stale and breaking-change jobs from `references/ci.md`.
 6. Run `pnpm typecheck`, `pnpm lint`, `pnpm test`.
 
@@ -49,7 +50,7 @@ metadata:
 
 - The committed document, the generator config, the pinned dependency and the generated folder.
 - A `generate:api` script and CI jobs for stale output and breaking changes.
-- Feature hooks that call the generated SDK, with no hand-typed response left.
+- Feature hooks that call the generated functions, with no hand-typed response left.
 
 ## References
 

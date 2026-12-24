@@ -2,8 +2,9 @@
 
 Verified against learn.microsoft.com "Generate OpenAPI documents" (ASP.NET Core 10/11).
 
+- The .NET templates have this in `ApiDocument.cs` (`AddApiDocument`): the version, the addresses with `v1` instead of the undeclared `v{version}`, in a fixed order, and numbers as numbers (.NET describes them as "integer or string").
 - .NET 10 emits OpenAPI 3.1 by default. .NET 11 emits 3.2 by default. Set the version explicitly so a framework upgrade does not change the contract.
-- The template registers `AddOpenApi()` in `HostingExtensions` and maps the document only in Development. Build-time generation does not need that endpoint.
+- The template maps the document only in Development. Build-time generation does not need that endpoint.
 
 ```csharp
 builder.Services.AddOpenApi(options =>
@@ -12,7 +13,7 @@ builder.Services.AddOpenApi(options =>
 });
 ```
 
-`OpenApiSpecVersion` lives in `Microsoft.OpenApi`. The `AddOpenApi` call is inside `AddApiDefaults` (`templates/dotnet/_shared/hosting`): change it there.
+`OpenApiSpecVersion` lives in `Microsoft.OpenApi`. The `AddOpenApi` call is in `ApiDocument.cs`: change it there.
 
 ## Package
 
@@ -39,7 +40,7 @@ Adjust the number of `../` to the project depth. With several documents and a na
 
 ## Build-time startup
 
-The generator launches the app entry point with a mock server, so all startup code runs. Skip what needs infrastructure:
+The generator launches the app entry point with a mock server, so all startup code runs, in the environment of the machine: in Development that includes the migrations. Skip what needs infrastructure, or give it a value that is never used:
 
 ```csharp
 string? entryAssembly = Assembly.GetEntryAssembly()?.GetName().Name;
@@ -51,7 +52,7 @@ if (entryAssembly != "GetDocument.Insider")
 
 ## Rules for a stable document
 
-- Return `TypedResults.*` and declare `Produces`/`ProducesResponseType`, otherwise the response type is missing from the document.
+- Return `TypedResults.*`, so that the document takes each success from the code. A lambda that returns `IResult` hides it, and a `.Produces<T>()` written by hand can say something else without any check noticing. Declare only the errors, with `.ProducesProblem`.
 - Set `WithName` (the `operationId`): the generator names SDK functions from it, so renaming it is a breaking change for the client.
 - The document must be deterministic: no dates, hosts or ports inside it. The step in CI that regenerates it depends on this.
 - Do not put secrets or PII in examples.
