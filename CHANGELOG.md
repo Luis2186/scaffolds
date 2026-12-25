@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/Luis2186/scaffolds/compare/v0.4.1...v0.5.0) (2026-12-25)
+
+
+### Features
+
+* generate the TypeScript client of the API with --web ([#20](https://github.com/Luis2186/scaffolds/issues/20)) ([7ccd613](https://github.com/Luis2186/scaffolds/commit/7ccd613067ca19e5efc46f9fa6ca21164b711696))
+* join a .NET template and the React frontend with --web ([#17](https://github.com/Luis2186/scaffolds/issues/17)) ([9e83165](https://github.com/Luis2186/scaffolds/commit/9e83165a5abdfad2bd092af71276ca5aec5cfca7))
+
+
+### Bug Fixes
+
+* **dotnet:** start the API of the integration tests only once ([#19](https://github.com/Luis2186/scaffolds/issues/19)) ([13eae0c](https://github.com/Luis2186/scaffolds/commit/13eae0cb97138ddb0281bc225079675d19d594c8))
+
 ## [0.4.1](https://github.com/Luis2186/scaffolds/compare/v0.4.0...v0.4.1) (2026-12-23)
 
 
