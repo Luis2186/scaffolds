@@ -28,7 +28,7 @@ internal static class HostingExtensions
             AddErrorCodeToLogLine(context.HttpContext, context.ProblemDetails));
         builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
         builder.Services.AddApiVersioning();
-        builder.Services.AddOpenApi();
+        builder.Services.AddApiDocument();
         builder.Services.AddHealthChecks();
         builder.Services.AddSingleton(TimeProvider.System);
     }

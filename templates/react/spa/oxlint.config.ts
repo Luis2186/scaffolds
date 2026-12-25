@@ -5,6 +5,6 @@ import { base } from "./lint-rules/config.js";
 export default defineConfig({
   extends: [base],
   // The files that run in Node, not in the browser.
-  overrides: [{ files: ["vite.config.ts", "playwright.config.ts", "e2e/**"], env: { node: true } }],
-  ignorePatterns: [".claude", "dist", "coverage", "playwright-report", "test-results", "oxlint.config.ts", "lint-rules"],
+  overrides: [{ files: ["vite.config.ts", "playwright.config.ts", "orval.config.ts", "e2e/**"], env: { node: true } }],
+  ignorePatterns: [".claude", "dist", "coverage", "playwright-report", "test-results", "src/shared/api/generated", "oxlint.config.ts", "lint-rules"],
 });

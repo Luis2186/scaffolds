@@ -50,7 +50,7 @@ client-stale:
       with: { node-version: 24, cache: pnpm }
     - run: pnpm install --frozen-lockfile
     - run: pnpm generate:api
-    - run: git diff --exit-code -- src/shared/api/generated
+    - run: git add --intent-to-add . && git diff --exit-code -- src/shared/api/generated
 ```
 
 For separate repos, the `generate:api` input is the document of a pinned API release; bumping that pin is the PR that changes the client.

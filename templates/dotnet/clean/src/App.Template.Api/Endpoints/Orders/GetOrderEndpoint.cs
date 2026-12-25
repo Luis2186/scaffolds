@@ -10,6 +10,5 @@ internal sealed class GetOrderEndpoint : IApiEndpoint
             (await handler.HandleAsync(id, ct)).ToHttp(order => TypedResults.Ok(order)))
         .WithName("GetOrder")
         .WithTags("Orders")
-        .Produces<OrderResponse>()
         .ProducesProblem(StatusCodes.Status404NotFound);
 }

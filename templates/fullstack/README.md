@@ -17,6 +17,7 @@ It starts the database, the API and the frontend. Open http://localhost:5173. Th
 ```bash
 bash backend/scripts/run-tests.sh
 bash scripts/check-frontend.sh
+bash scripts/generate-api.sh --check                   # the client of the frontend is the one of this API
 pnpm --dir frontend exec playwright install chromium   # once
 bash scripts/e2e.sh
 ```

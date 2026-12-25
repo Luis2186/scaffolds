@@ -9,7 +9,6 @@ internal sealed class ShipOrderEndpoint : IApiEndpoint
             (await handler.HandleAsync(id, ct)).ToHttp(() => TypedResults.NoContent()))
         .WithName("ShipOrder")
         .WithTags("Orders")
-        .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status404NotFound)
         .ProducesProblem(StatusCodes.Status409Conflict);
 }

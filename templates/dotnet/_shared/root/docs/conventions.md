@@ -6,6 +6,7 @@ These rules are the same for every architecture. [AGENTS.md](../AGENTS.md) holds
 
 - **Expected failures return `Result`.** A business refusal is a `Result`; a lost database connection is an exception.
 - **Only `ResultExtensions` turns an `Error` into HTTP.** Endpoints call `ToHttp(...)` and never build error responses.
+- **The OpenAPI document takes each success from the code.** Return `TypedResults`, directly or through `ToHttp`, and never declare it with `.Produces`, which can say something else. Declare only the errors, with `.ProducesProblem`. *Checked by:* `BannedSymbols.txt`.
 - **Error codes are part of the API contract.** Name them `<Entities>.<Reason>` and do not rename them.
 - **Input shape is checked by a validator**, through `.WithValidation<T>()`. Business rules are not validators.
 - **Pass the `CancellationToken`** to every async call.

@@ -13,3 +13,6 @@ blockExoticSubdeps: true
 # removed, so that pnpm does not install ESLint for them.
 overrides:
   "eslint:peer": "-"
+# esbuild, which orval uses, works without its install script: its program comes in a package of its own.
+allowBuilds:
+  esbuild: false

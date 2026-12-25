@@ -33,6 +33,8 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: bash backend/scripts/run-tests.sh Release
       - run: bash scripts/check-frontend.sh
+      # The client of the frontend must be the one of this API.
+      - run: bash scripts/generate-api.sh --check
       # The browser against the published application: the API, its database and the pages.
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: frontend

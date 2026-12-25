@@ -59,7 +59,7 @@ internal static class FrontendExtensions
 
     private static bool IsAsset(HttpRequest request) => request.Path.StartsWithSegments("/assets", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A dot does not make a file: /customers/acme.com is a page. A missing asset stays a 404, never the page.</summary>
+    /// <summary>A dot does not make a file: /customers/acme.com is a page. A missing file of /assets stays a 404. Any other opens the page.</summary>
     private static bool OpensThePage(HttpContext http, IFileProvider webRoot)
     {
         HttpRequest request = http.Request;

@@ -27,10 +27,10 @@ Adding or changing a feature touches one folder. A screen does not need search e
 
 ## Call an API
 
-1. Parse every response with the Zod schema of the client generated from the API's OpenAPI document (`api-contract`). Write a schema by hand, in the feature, only where none is generated.
-2. Read with `useQuery` and change with `useMutation`, in a hook of the feature (`use-<thing>.ts`). Build the query keys of the feature in one object.
+1. Copy the OpenAPI document of the API to `openapi/v1.json` with a command (`cp`, `curl`) and run `pnpm generate:api`: it writes one function for each endpoint in `src/shared/api/generated`, and each one parses its answer with Zod (`api-contract`). Commit both. Write a schema by hand, in the feature, only for an API without that document.
+2. Read with `useQuery` and change with `useMutation`, in a hook of the feature (`use-<thing>.ts`). Build the query keys of the feature in one object. When the API refuses a request, the function throws: `problemOf(error)` (`src/shared/api/problem.ts`) gives its status and code.
 3. In development, add a `server.proxy` in `vite.config.ts`, so that the browser calls the same origin.
-4. In production, add the origin of the API to `connect-src` in `nginx/headers.conf`.
+4. In production, if the API has another origin, set it in `output.baseUrl` of `orval.config.ts`, because the client calls relative addresses, and add it to `connect-src` in `nginx/headers.conf`.
 
 ## Rules
 
